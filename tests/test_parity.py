@@ -35,6 +35,8 @@ class PythonJsParityTests(unittest.TestCase):
     def test_status_bands_calendar_and_alerts_match(self):
         snippet = _extract_js_snippet()
         status_cases = [
+            ("vix", 12.2, 1.0, 0.12),    # <13 -> 自满 (b-purple)
+            ("vix", 12.2, 15.0, 1.6),    # calm (<20) + >=10% -> 异动
             ("vix", 15.0, 2.0, 0.3),
             ("vix", 15.0, 12.0, 1.8),    # calm + >=10% -> 异动
             ("vix", 26.62, -25.83, -9.27),  # not calm -> 警惕
@@ -96,6 +98,18 @@ class PythonJsParityTests(unittest.TestCase):
                     "hy_oas": {"value_bp": 540, "prev_value_bp": 510, "change_bp": 30, "date": "2026-11-24"},
                 },
                 "term_structure": {"vix": 36.0, "vix3m": 32.0, "date": "2026-11-25"},
+            },
+            {
+                "indicators": {
+                    "vix": {"value": 12.2, "change_pct": -1.5, "date": "2026-11-25"},
+                    "vvix": {"value": 82.0, "change_pct": -0.5, "date": "2026-11-25"},
+                    "skew": {"value": 148.0, "change_pct": 1.2, "date": "2026-11-25"},
+                    "move": {"value": 86.0, "change_pct": -0.3, "date": "2026-11-25"},
+                    "hy_oas": {"value_bp": 305, "prev_value_bp": 307, "change_bp": -2, "date": "2026-11-24"},
+                },
+                "spx": {"value": 7600.0, "change_pct": 0.4, "date": "2026-11-25", "stats": {"rsi_14": 71.2, "vs_ma200_pct": 9.5}},
+                "term_structure": {"vix": 12.2, "vix3m": 14.8, "date": "2026-11-25"},
+                "composite": {"score": 11, "change": -2, "chg_5d": -7, "history": [{"date": "2026-11-25", "value": 11}]},
             },
         ]
         opt_cases = [
@@ -159,6 +173,30 @@ class PythonJsParityTests(unittest.TestCase):
                 "spx": {"value": 7300.0, "change_pct": 1.4, "date": "2026-11-25", "stats": {"rsi_14": 53.0, "vs_ma200_pct": 1.5}},
                 "term_structure": {"vix": 26.2, "vix3m": 26.8, "date": "2026-11-25"},
             },
+            # 6. Low-vol complacency + deep contango (hedge/complacent hint)
+            {
+                "indicators": {
+                    "vix": {"value": 12.2, "change_pct": -1.0, "date": "2026-11-25", "stats": {"pct_rank": 5, "vrp": 1.8}},
+                    "vvix": {"value": 82.0, "change_pct": -0.5, "date": "2026-11-25"},
+                    "skew": {"value": 134.0, "change_pct": 0.2, "date": "2026-11-25"},
+                    "move": {"value": 86.0, "change_pct": 0.0, "date": "2026-11-25"},
+                    "hy_oas": {"value_bp": 310, "prev_value_bp": 310, "change_bp": 0, "date": "2026-11-24"},
+                },
+                "spx": {"value": 7550.0, "change_pct": 0.2, "date": "2026-11-25", "stats": {"rsi_14": 59.0, "vs_ma200_pct": 4.2}},
+                "term_structure": {"vix": 12.2, "vix3m": 14.8, "date": "2026-11-25"},
+            },
+            # 7. Low-vol complacency + overbought RSI -> Sell Call warning with collar hint
+            {
+                "indicators": {
+                    "vix": {"value": 12.2, "change_pct": -1.0, "date": "2026-11-25", "stats": {"pct_rank": 5, "vrp": 1.8}},
+                    "vvix": {"value": 82.0, "change_pct": -0.5, "date": "2026-11-25"},
+                    "skew": {"value": 134.0, "change_pct": 0.2, "date": "2026-11-25"},
+                    "move": {"value": 86.0, "change_pct": 0.0, "date": "2026-11-25"},
+                    "hy_oas": {"value_bp": 310, "prev_value_bp": 310, "change_bp": 0, "date": "2026-11-24"},
+                },
+                "spx": {"value": 7680.0, "change_pct": 0.3, "date": "2026-11-25", "stats": {"rsi_14": 66.5, "vs_ma200_pct": 3.5}},
+                "term_structure": {"vix": 12.2, "vix3m": 14.8, "date": "2026-11-25"},
+            },
         ]
         node_script = (
             snippet
@@ -173,7 +211,8 @@ class PythonJsParityTests(unittest.TestCase):
             + "  lags: input.lag_cases.map(([a,b]) => nyseTradingLag(a,b)),\n"
             + "  attributions: input.attr_cases.map(d => computeAttribution(d)),\n"
             + "  options_windows: input.opt_cases.map(d => computeOptionsWindow(d)),\n"
-            + "  expected_dates: Object.fromEntries(['vix','move','hy_oas','hy_widen','term'].map(k => [k, alertExpectedDate(k, input.attr_cases[0])])),\n"
+            + "  alert_levels: input.attr_cases.map(d => Object.fromEntries(['vix','vix_low','term','term_contango','overheat','composite_low'].map(k => [k, alertLevel(k, d)]))),\n"
+            + "  expected_dates: Object.fromEntries(['vix','vix_low','move','hy_oas','hy_widen','term','term_contango','overheat'].map(k => [k, alertExpectedDate(k, input.attr_cases[0])])),\n"
             + "};\n"
             + "console.log(JSON.stringify(out));\n"
         )
@@ -196,7 +235,11 @@ class PythonJsParityTests(unittest.TestCase):
         self.assertEqual(set(js_out["alert_thresholds"].keys()), set(fd.ALERT_THRESHOLDS.keys()))
         for k, py_spec in fd.ALERT_THRESHOLDS.items():
             js_spec = js_out["alert_thresholds"][k]
-            for field in ("warning", "critical", "warning_5d", "vix", "vvix", "move", "hyst_abs", "event", "kind"):
+            for field in (
+                "warning", "critical", "warning_5d", "vix", "vvix", "move",
+                "term", "rsi", "skew", "vix_max", "hyst_abs", "hyst_vix",
+                "hyst_term", "direction", "event", "kind",
+            ):
                 self.assertEqual(js_spec.get(field), py_spec.get(field), "alert spec %s.%s mismatch" % (k, field))
 
         # 2. Exact statusFor parity on every test case
@@ -215,19 +258,27 @@ class PythonJsParityTests(unittest.TestCase):
         for (a, b), js_lag in zip(lag_cases, js_out["lags"]):
             self.assertEqual(js_lag, fd._trading_lag(a, b))
 
-        # 5. Cross-market attribution & options-seller window parity
+        # 5. Cross-market attribution, options-seller window & raw alert-level parity
         for case, js_attr in zip(attr_cases, js_out["attributions"]):
             self.assertEqual(js_attr, fd.cross_market_attribution(case))
         for case, js_opt in zip(opt_cases, js_out["options_windows"]):
             self.assertEqual(js_opt, fd.evaluate_options_window(case))
+        for case, js_lvls in zip(attr_cases, js_out["alert_levels"]):
+            py_ev = fd.evaluate_alerts(case)
+            for k, js_lvl in js_lvls.items():
+                py_lvl = py_ev[k]["level"] if k in py_ev else "normal"
+                self.assertEqual(js_lvl, py_lvl, "alertLevel mismatch for %s" % k)
 
         # 6. Per-indicator alert date alignment (regression for MOVE date mismatch bug)
         self.assertEqual(js_out["expected_dates"], {
             "vix": "2026-11-25",
+            "vix_low": "2026-11-25",
             "move": "2026-11-24",
             "hy_oas": "2026-11-23",
             "hy_widen": "2026-11-23",
             "term": "2026-11-25",
+            "term_contango": "2026-11-25",
+            "overheat": "2026-11-25",
         })
 
 

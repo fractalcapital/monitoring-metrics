@@ -37,6 +37,12 @@
     --accent-border: rgba(37, 99, 235, 0.24);
     --accent-glow: rgba(37, 99, 235, 0.16);
 
+    --purple: #7c3aed;
+    --purple-solid: #8b5cf6;
+    --purple-bg: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --purple-text: #5b21b6;
+
     --green: #059669;
     --green-solid: #10b981;
     --green-bg: #ecfdf5;
@@ -110,6 +116,12 @@
     --accent-soft: rgba(96, 165, 250, 0.13);
     --accent-border: rgba(96, 165, 250, 0.30);
     --accent-glow: rgba(96, 165, 250, 0.24);
+
+    --purple: #a78bfa;
+    --purple-solid: #8b5cf6;
+    --purple-bg: rgba(139, 92, 246, 0.15);
+    --purple-border: rgba(167, 139, 250, 0.34);
+    --purple-text: #ddd6fe;
 
     --green: #34d399;
     --green-solid: #10b981;
@@ -481,10 +493,12 @@
     pointer-events: none;
     transition: background .4s ease;
   }
+  .hero.hero-purple { --hero-accent: #8b5cf6; --hero-glow: rgba(139, 92, 246, 0.14); }
   .hero.hero-green  { --hero-accent: #10b981; --hero-glow: rgba(16, 185, 129, 0.12); }
   .hero.hero-amber  { --hero-accent: #f59e0b; --hero-glow: rgba(245, 158, 11, 0.13); }
   .hero.hero-orange { --hero-accent: #f97316; --hero-glow: rgba(249, 115, 22, 0.14); }
   .hero.hero-red    { --hero-accent: #ef4444; --hero-glow: rgba(239, 68, 68, 0.15); }
+  [data-theme="dark"] .hero.hero-purple { --hero-glow: rgba(139, 92, 246, 0.25); }
   [data-theme="dark"] .hero.hero-green  { --hero-glow: rgba(16, 185, 129, 0.22); }
   [data-theme="dark"] .hero.hero-amber  { --hero-glow: rgba(245, 158, 11, 0.20); }
   [data-theme="dark"] .hero.hero-orange { --hero-glow: rgba(249, 115, 22, 0.24); }
@@ -543,6 +557,7 @@
     transition: all .2s ease;
     line-height: 1.4;
   }
+  .rs-step.active-purple { background: var(--purple-bg); color: var(--purple-text); box-shadow: inset 0 0 0 1px var(--purple-border); }
   .rs-step.active-green  { background: var(--green-bg);  color: var(--green-text);  box-shadow: inset 0 0 0 1px var(--green-border); }
   .rs-step.active-amber  { background: var(--amber-bg);  color: var(--amber-text);  box-shadow: inset 0 0 0 1px var(--amber-border); }
   .rs-step.active-orange { background: var(--orange-bg); color: var(--orange-text); box-shadow: inset 0 0 0 1px var(--orange-border); }
@@ -578,6 +593,7 @@
     border-radius: 50%;
     background: currentColor;
   }
+  .verdict-tag.b-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
   .verdict-tag.b-green  { background: var(--green-bg);  color: var(--green-text);  border-color: var(--green-border); }
   .verdict-tag.b-amber  { background: var(--amber-bg);  color: var(--amber-text);  border-color: var(--amber-border); }
   .verdict-tag.b-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
@@ -637,12 +653,14 @@
     color: var(--text-secondary);
     white-space: nowrap;
   }
+  .pillar-chip.b-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
   .pillar-chip.b-green  { background: var(--green-bg);  color: var(--green-text);  border-color: var(--green-border); }
   .pillar-chip.b-amber  { background: var(--amber-bg);  color: var(--amber-text);  border-color: var(--amber-border); }
   .pillar-chip.b-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
   .pillar-chip.b-red    { background: var(--red-bg);    color: var(--red-text);    border-color: var(--red-border); }
   .pillar-chip.b-blue   { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
   .pillar-chip.b-grey   { background: var(--surface2); color: var(--text-muted); border-color: var(--border); }
+  .badge.b-purple       { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
   .badge.b-blue         { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
   .badge.b-grey         { background: var(--surface2); color: var(--text-muted); border-color: var(--border); }
   .hero-attr-summary {
@@ -676,6 +694,7 @@
     border: 1px solid var(--border);
     white-space: nowrap;
   }
+  .hero-opt-tag.b-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
   .hero-opt-tag.b-blue  { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
   .hero-opt-tag.b-red   { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
   .hero-opt-tag.b-grey  { background: var(--surface2); color: var(--text-muted); border-color: var(--border); }
@@ -726,6 +745,7 @@
     border-radius: 50%;
     flex: none;
   }
+  .strip-dot.b-purple { background: var(--purple-solid); }
   .strip-dot.b-green  { background: var(--green-solid); }
   .strip-dot.b-amber  { background: var(--amber-solid); }
   .strip-dot.b-orange { background: var(--orange-solid); }
@@ -912,6 +932,7 @@
     --tone: var(--accent);
     --tone-bg: var(--accent-soft);
   }
+  .card.tone-purple { --tone: var(--purple-solid); --tone-bg: var(--purple-bg); }
   .card.tone-green  { --tone: var(--green-solid);  --tone-bg: var(--green-bg); }
   .card.tone-amber  { --tone: var(--amber-solid);  --tone-bg: var(--amber-bg); }
   .card.tone-orange { --tone: var(--orange-solid); --tone-bg: var(--orange-bg); }
@@ -1012,12 +1033,14 @@
     background: currentColor;
     flex: none;
   }
+  .b-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
   .b-green  { background: var(--green-bg);  color: var(--green-text);  border-color: var(--green-border); }
   .b-amber  { background: var(--amber-bg);  color: var(--amber-text);  border-color: var(--amber-border); }
   .b-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
   .b-red    { background: var(--red-bg);    color: var(--red-text);    border-color: var(--red-border); }
   .b-grey   { background: var(--surface2);  color: var(--text-muted);  border-color: var(--border); }
 
+  .t-purple { color: var(--purple); }
   .t-green  { color: var(--green); }
   .t-amber  { color: var(--amber); }
   .t-orange { color: var(--orange); }
@@ -1301,6 +1324,7 @@
     border-radius: 2px;
     opacity: .88;
   }
+  .scalebar-seg.s-purple { background: var(--purple-solid); }
   .scalebar-seg.s-green  { background: var(--green-solid); }
   .scalebar-seg.s-amber  { background: var(--amber-solid); }
   .scalebar-seg.s-orange { background: var(--orange-solid); }
@@ -1692,7 +1716,7 @@
     position: relative;
     height: 6px;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--green-solid) 0% 50%, var(--amber-solid) 50% 62.5%, var(--red-solid) 62.5% 100%);
+    background: linear-gradient(90deg, var(--purple-solid) 0% 12.5%, var(--green-solid) 12.5% 50%, var(--amber-solid) 50% 62.5%, var(--red-solid) 62.5% 100%);
   }
   .ratio-gauge-pin {
     position: absolute;
@@ -2196,6 +2220,8 @@
   .alert-box.lvl-critical { border-color: var(--red-border);   background: var(--red-bg); }
   .alert-box.is-opt.lvl-warning  { border-color: var(--accent-border); background: var(--accent-soft); }
   .alert-box.is-opt.lvl-critical { border-color: var(--accent); background: var(--accent-soft); }
+  .alert-box.is-overheat.lvl-warning  { border-color: var(--purple-border); background: var(--purple-bg); }
+  .alert-box.is-overheat.lvl-critical { border-color: var(--purple-solid); background: var(--purple-bg); }
   .alert-box-top {
     display: flex;
     justify-content: space-between;
@@ -2588,6 +2614,7 @@
             <span>MARKET RISK OVERVIEW · 综合风险态势</span>
           </div>
           <div class="risk-spectrum" id="riskSpectrum" aria-label="风险等级光谱">
+            <span class="rs-step" data-tier="b-purple">自满</span>
             <span class="rs-step" data-tier="b-green">平静</span>
             <span class="rs-step" data-tier="b-amber">警惕</span>
             <span class="rs-step" data-tier="b-orange">紧张</span>
@@ -2700,7 +2727,7 @@
             <!-- VIX/VIX3M 比率仪表条 -->
             <div class="term-ratio-panel">
               <div>
-                <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:3px;">倒挂监控比率 (VIX / VIX3M)</div>
+                <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:3px;">期限结构比率 (VIX / VIX3M)</div>
                 <span id="termRatioBadge" class="chip flat" style="font-size:13px;padding:3px 9px;">—</span>
               </div>
               <div class="ratio-gauge-wrap">
@@ -2708,9 +2735,9 @@
                   <span id="ratioPin" class="ratio-gauge-pin" style="left:50%;"></span>
                 </div>
                 <div class="ratio-gauge-labels">
-                  <span>0.80 升水</span>
+                  <span>0.80</span>
+                  <span>0.85 自满</span>
                   <span>1.00 倒挂</span>
-                  <span>1.05+</span>
                   <span>1.20</span>
                 </div>
               </div>
@@ -2816,7 +2843,7 @@
       </details>
 
       <div class="alerts-subnote">
-        报警由服务端定时任务在拉取数据时进行判定与推送，页面直接读取 <code>data.json</code> 里的阈值配置并展示状态，绝不保存任何 webhook 或密钥。风险触发线：VIX ≥35 预警 / ≥40 严重，VVIX ≥140，SKEW ≥150，MOVE ≥140，HY OAS ≥500bp 预警 / ≥1000bp 严重，VIX/VIX3M ≥1.0 倒挂预警 / ≥1.1 严重，VIX 单日急升 ≥25%，HY OAS 单日走阔 ≥25bp 或 5 日 ≥50bp，综合情绪压力分 ≥85（5 日急升 ≥+25 分），以及 VIX ≥30 且 (VVIX ≥140 或 MOVE ≥140) 的综合预警；另含激进期权卖方提醒：Sell Put 恐慌卖方窗（VIX ≥20 且 VRP ≥0 叠加倒挂/回撤/急升，VIX ≥26 + 倒挂 + 债信稳健为高溢价黄金窗；HY ≥600bp / VRP &lt;-5 熔断）与 Sell Call 备兑收租窗（SPX RSI ≥65 高位过热，或 VIX ≥20 高波反抽），使用非打扰蓝卡/常规推送并带 24 小时去重。详见 <a href="docs/dashboard.md">docs/dashboard.md</a>。
+        报警由服务端定时任务在拉取数据时进行判定与推送，页面直接读取 <code>data.json</code> 里的阈值配置并展示状态，绝不保存任何 webhook 或密钥。恐慌侧风险线：VIX ≥35 预警 / ≥40 严重，VVIX ≥140，SKEW ≥150，MOVE ≥140，HY OAS ≥500bp 预警 / ≥1000bp 严重，VIX/VIX3M ≥1.0 倒挂预警 / ≥1.1 严重，VIX 单日急升 ≥25%，HY OAS 单日走阔 ≥25bp 或 5 日 ≥50bp，综合情绪压力分 ≥85（5 日急升 ≥+25 分），以及 VIX ≥30 且 (VVIX ≥140 或 MOVE ≥140) 的综合预警；对称过热/见顶预警：VIX &lt;13 低波自满（&lt;11 严重）、VIX/VIX3M &lt;0.85 深度升水（&lt;0.80 严重）、低波过热见顶共振（VIX &lt;13 且期限 &lt;0.85，叠加 SPX RSI ≥70 或 SKEW ≥145 升级严重）以及情绪压力分 &lt;15 极度自满（均带回滞防抖与解除通知）；另含激进期权卖方提醒：Sell Put 恐慌卖方窗（VIX ≥20 且 VRP ≥0 叠加倒挂/回撤/急升，VIX ≥26 + 倒挂 + 债信稳健为高溢价黄金窗；HY ≥600bp / VRP &lt;-5 熔断）与 Sell Call 备兑收租窗（SPX RSI ≥65 高位过热，或 VIX ≥20 高波反抽；低波深度升水时提示买保护/配领口），使用非打扰蓝/紫卡推送并带 24 小时去重。详见 <a href="docs/dashboard.md">docs/dashboard.md</a>。
       </div>
     </div>
   </section>
@@ -2950,7 +2977,7 @@ const SNAPSHOT = {
 
 /* ---- 波动情况：默认配置与后端 STATUS_BANDS 1:1 对齐，运行时优先读取 data.config ---- */
 const DEFAULT_STATUS_BANDS = {
-  vix: { bands: [[20,"平静","b-green"],[30,"警惕","b-amber"],[40,"紧张","b-orange"],[null,"恐慌","b-red"]], calm: [null, 20], jump: { pct: 10 } },
+  vix: { bands: [[13,"自满","b-purple"],[20,"平静","b-green"],[30,"警惕","b-amber"],[40,"紧张","b-orange"],[null,"恐慌","b-red"]], calm: [null, 20], jump: { pct: 10 } },
   vvix: { bands: [[70,"偏低","b-green"],[120,"正常","b-green"],[140,"偏高","b-amber"],[null,"极端","b-red"]], calm: [70, 120], jump: { pct: 10 } },
   skew: { bands: [[120,"尾部风险定价正常","b-green"],[140,"尾部风险定价略高","b-amber"],[null,"尾部风险定价偏高","b-red"]], calm: [null, 120], jump: { pct: 10 } },
   move: { bands: [[60,"债市平静","b-green"],[120,"债市常态","b-green"],[140,"债市偏高","b-amber"],[null,"债市紧张","b-red"]], calm: [60, 120], jump: { pct: 10 } },
@@ -3016,7 +3043,8 @@ function readingFor(key, st, value, absChg, pct){
   }
   switch(key){
     case 'vix':
-      if(st.label==='平静') return '低于 20，处在平静区';
+      if(st.label==='自满') return '低于 13，进入低波自满区，尾部保护廉价但需防情绪反转';
+      if(st.label==='平静') return '13–20 区间，处在平静区';
       if(st.label==='警惕') return (pct===null||pct===undefined) ? '仍在 20 上方，未回到平静区'
         : (dir==='down' ? `仍在 20 上方，单日回落 ${p1}% 未回平静区` : `仍在 20 上方，单日上行 ${p1}% 未脱警惕区`);
       if(st.label==='紧张') return '处在 30 上方，波动压力明显';
@@ -3056,10 +3084,10 @@ const META = {
     sub: "标普 500 隐含波动率",
     link: "metrics/vix/index.html",
     tv: "https://cn.tradingview.com/symbols/CBOE-VIX/",
-    scale: "<20 平静 · 20–30 警惕 · 30–40 紧张 · ≥40 恐慌",
+    scale: "<13 自满 · 13–20 平静 · 20–30 警惕 · 30–40 紧张 · ≥40 恐慌",
     scaleMin: 0, scaleMax: 50,
-    segs: [[0,20,"s-green"],[20,30,"s-amber"],[30,40,"s-orange"],[40,50,"s-red"]],
-    ticks: [20, 30, 40]
+    segs: [[0,13,"s-purple"],[13,20,"s-green"],[20,30,"s-amber"],[30,40,"s-orange"],[40,50,"s-red"]],
+    ticks: [13, 20, 30, 40]
   },
   vvix: {
     name: "VVIX", unit: "", role: "adv", roleLabel: "进阶",
@@ -3126,6 +3154,7 @@ function shortDate(d){
 }
 
 const TONE_COLOR = {
+  'b-purple': ['var(--purple-solid)', 'var(--purple-bg)'],
   'b-green':  ['var(--green-solid)',  'var(--green-bg)'],
   'b-amber':  ['var(--amber-solid)',  'var(--amber-bg)'],
   'b-orange': ['var(--orange-solid)', 'var(--orange-bg)'],
@@ -3795,7 +3824,8 @@ function drawTermChart(){
   TERM_STATE.pts = pts;
   const base = pts[TERM_STATE.baseIdx] || pts[2];
   const isInverted = t.vix > t.vix3m;
-  const strokeCol = isInverted ? 'var(--red-solid)' : 'var(--green-solid)';
+  const isDeepContango = (t.vix && t.vix3m) ? ((t.vix / t.vix3m) < 0.85 && t.vix < 20) : false;
+  const strokeCol = isInverted ? 'var(--red-solid)' : (isDeepContango ? 'var(--purple-solid)' : 'var(--green-solid)');
 
   const resetBtn = document.getElementById('termResetBaseBtn');
   if(resetBtn) resetBtn.classList.toggle('show', TERM_STATE.baseIdx !== 2);
@@ -4072,19 +4102,23 @@ function renderTermStructure(t, staleSet){
   const ratio = ratioNum.toFixed(2);
   const isInverted = t.vix > t.vix3m;
   const isSevere = ratioNum > 1.05;
+  const isDeepContango = ratioNum < 0.85 && t.vix < 20;
 
   const shapeBadge = document.getElementById('termShapeBadge');
   if(isInverted){
     shapeBadge.className = 'badge b-red';
     shapeBadge.textContent = isSevere ? '明显贴水 / 倒挂' : '贴水 / 倒挂';
+  } else if(isDeepContango){
+    shapeBadge.className = 'badge b-purple';
+    shapeBadge.textContent = '深度升水 / 自满';
   } else {
     shapeBadge.className = 'badge b-green';
     shapeBadge.textContent = '升水 (Contango)';
   }
 
   const ratioBadge = document.getElementById('termRatioBadge');
-  ratioBadge.className = `chip ${isSevere ? 'up' : (isInverted ? 'up' : 'down')}`;
-  ratioBadge.textContent = `${ratio} · ${isSevere ? '明显倒挂' : (isInverted ? '轻度倒挂' : '正常升水')}`;
+  ratioBadge.className = `chip ${isInverted ? 'up' : (isDeepContango ? 'b-purple' : 'down')}`;
+  ratioBadge.textContent = `${ratio} · ${isSevere ? '明显倒挂' : (isInverted ? '轻度倒挂' : (isDeepContango ? '深度升水(自满)' : '正常升水'))}`;
 
   // 比率仪表条指针 (范围 0.80 ~ 1.20)
   const pinPct = Math.max(2, Math.min(98, (ratioNum - 0.80) / 0.40 * 100));
@@ -4098,12 +4132,14 @@ function renderTermStructure(t, staleSet){
 
   const termCard = document.getElementById('termCard');
   if(termCard){
-    termCard.className = `card has-tone ${isInverted ? 'tone-red' : 'tone-green'}`;
+    termCard.className = `card has-tone ${isInverted ? 'tone-red' : (isDeepContango ? 'tone-purple' : 'tone-green')}`;
   }
 
   const shapeDesc = isInverted
     ? `贴水（Backwardation）：近端波动率高于远端，恐慌情绪集中在眼前（VIX / VIX3M = ${ratio}）。移动鼠标查看各期限详情，点击任意期限可切换对比基准。`
-    : `升水（Contango）：近低远高呈正常期限溢价形态（VIX / VIX3M = ${ratio}）。移动鼠标查看各期限详情，点击任意期限可切换对比基准。`;
+    : (isDeepContango
+      ? `深度升水（Deep Contango）：近端波动率远低于远端（VIX / VIX3M = ${ratio} < 0.85），反映市场短期极度自满，历史上常对应阶段过热或波动率均值回归前夕。移动鼠标查看各期限详情，点击任意期限可切换对比基准。`
+      : `升水（Contango）：近低远高呈正常期限溢价形态（VIX / VIX3M = ${ratio}）。移动鼠标查看各期限详情，点击任意期限可切换对比基准。`);
   const fresh = termFreshness(t, staleSet);
   const termPts = getTenorMeta(t);
   const termWarnBadges = [
@@ -4217,7 +4253,7 @@ function render(data, isSnapshot, fallbackSource){
   }
 
   /* 综合判断：以 VIX / MOVE / HY OAS 三个必看指标最严重者为准 */
-  const sev = { 'b-green': 0, 'b-amber': 1, 'b-orange': 2, 'b-red': 3 };
+  const sev = { 'b-green': 0, 'b-purple': 0.5, 'b-amber': 1, 'b-orange': 2, 'b-red': 3 };
   const hyPct = (ind.hy_oas.change_bp !== null && ind.hy_oas.change_bp !== undefined && ind.hy_oas.prev_value_bp)
     ? (ind.hy_oas.change_bp / ind.hy_oas.prev_value_bp * 100) : null;
 
@@ -4230,6 +4266,7 @@ function render(data, isSnapshot, fallbackSource){
   const worst = [stVix, stMove, stHy].sort((a, b) => sev[b.cls] - sev[a.cls])[0];
 
   const verdictMap = {
+    'b-purple': ['低波自满 · 警惕过热', '波动率跌破低波自满带，市场乐观充分但保护偏薄，需留意期限结构深度升水或情绪反转。', 'hero-purple', 'active-purple'],
     'b-green':  ['整体平静', '五项指标都在正常区间，股债波动与高收益信用利差均未报警。', 'hero-green', 'active-green'],
     'b-amber':  ['有所升温 · 保持警惕', '个别指标进入偏高区间或出现单日异动，值得紧盯，但暂未触发系统性报警。', 'hero-amber', 'active-amber'],
     'b-orange': ['压力明显 · 密切防范', '至少一个必看指标进入紧张区间，需观察股债波动与信用利差是否同向确认。', 'hero-orange', 'active-orange'],
@@ -4572,6 +4609,7 @@ function compositeTone(score){
   if(score >= 85) return { cls: 'b-red',    tone: 'tone-red',    label: '高压区间', color: 'var(--red-solid)',    glow: 'var(--red-bg)' };
   if(score >= 70) return { cls: 'b-orange', tone: 'tone-orange', label: '偏高区间', color: 'var(--orange-solid)', glow: 'var(--orange-bg)' };
   if(score >= 40) return { cls: 'b-amber',  tone: 'tone-amber',  label: '温和升温', color: 'var(--amber-solid)',  glow: 'var(--amber-bg)' };
+  if(score < 15)  return { cls: 'b-purple', tone: 'tone-purple', label: '极度自满', color: 'var(--purple-solid)', glow: 'var(--purple-bg)' };
   return { cls: 'b-green', tone: 'tone-green', label: '相对平静', color: 'var(--green-solid)', glow: 'var(--green-bg)' };
 }
 
@@ -4627,7 +4665,7 @@ function renderCompositeCard(comp){
     const linePath = buildSmoothPath(pts);
     const firstPt = pts[0], lastPt = pts[pts.length - 1];
     const areaPath = `${linePath} L ${lastPt[0].toFixed(2)},${h - padBot} L ${firstPt[0].toFixed(2)},${h - padBot} Z`;
-    const y80 = yOf(80).toFixed(1), y40 = yOf(40).toFixed(1);
+    const y80 = yOf(80).toFixed(1), y40 = yOf(40).toFixed(1), y15 = yOf(15).toFixed(1);
     const vals = hist.map(p => Number(p.value));
     const minV = Math.min(...vals), maxV = Math.max(...vals);
     const payload = JSON.stringify(hist.map((p, i) => ({
@@ -4645,7 +4683,7 @@ function renderCompositeCard(comp){
         <div class="comp-chart-head">
           <span>近 ${hist.length} 个交易日情绪压力分走势（0–100 固定坐标 · 无前视偏差）</span>
           <div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span style="font-family:var(--font-mono);">80 高压线 · 40 平静线</span>
+            <span style="font-family:var(--font-mono);">80 高压 · 40 平静 · 15 自满</span>
             <div class="term-seg" role="group" aria-label="压力分走势窗口切换">
               <button type="button" class="term-seg-btn${ACTIVE_RANGE===30?' active':''}" data-chart-range="30" aria-pressed="${ACTIVE_RANGE===30?'true':'false'}">30D</button>
               <button type="button" class="term-seg-btn${ACTIVE_RANGE===90?' active':''}" data-chart-range="90" aria-pressed="${ACTIVE_RANGE===90?'true':'false'}">90D</button>
@@ -4656,6 +4694,7 @@ function renderCompositeCard(comp){
         <div class="comp-stage" id="compStage" data-history="${payload}">
           <span class="comp-axis-lbl" style="top:${(yOf(80) / h * 100 - 4).toFixed(1)}%;">80</span>
           <span class="comp-axis-lbl" style="top:${(yOf(40) / h * 100 - 4).toFixed(1)}%;">40</span>
+          <span class="comp-axis-lbl" style="top:${(yOf(15) / h * 100 - 4).toFixed(1)}%;">15</span>
           <svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="sg-composite" x1="0" y1="0" x2="0" y2="1">
@@ -4664,8 +4703,10 @@ function renderCompositeCard(comp){
               </linearGradient>
             </defs>
             <rect x="${padX}" y="${padTop}" width="${w - padX - 8}" height="${(yOf(80) - padTop).toFixed(1)}" fill="var(--red-bg)" opacity="0.45"/>
+            <rect x="${padX}" y="${y15}" width="${w - padX - 8}" height="${(h - padBot - yOf(15)).toFixed(1)}" fill="var(--purple-bg)" opacity="0.45"/>
             <line x1="${padX}" y1="${y80}" x2="${w - 8}" y2="${y80}" stroke="var(--red-solid)" stroke-opacity="0.38" stroke-dasharray="4 4" stroke-width="1"/>
             <line x1="${padX}" y1="${y40}" x2="${w - 8}" y2="${y40}" stroke="var(--green-solid)" stroke-opacity="0.38" stroke-dasharray="4 4" stroke-width="1"/>
+            <line x1="${padX}" y1="${y15}" x2="${w - 8}" y2="${y15}" stroke="var(--purple-solid)" stroke-opacity="0.42" stroke-dasharray="4 4" stroke-width="1"/>
             <path d="${areaPath}" fill="url(#sg-composite)"/>
             <path class="spark-line" d="${linePath}"/>
           </svg>
@@ -4965,19 +5006,23 @@ setInterval(updateMarketStatus, 30000);
 
 /* ---- 报警状态面板与触发逼近度渲染（优先读取 data.config.alert_thresholds） ---- */
 const DEFAULT_ALERT_THRESHOLDS = {
-  vix:            { label: "VIX 恐慌指数",     unit: "",   warning: 35,  critical: 40 },
-  vvix:           { label: "VVIX 波动率",      unit: "",   warning: 140 },
-  skew:           { label: "SKEW 黑天鹅",      unit: "",   warning: 150 },
-  move:           { label: "MOVE 债市波动",    unit: "",   warning: 140 },
-  hy_oas:         { label: "HY OAS 信用利差",  unit: "bp", warning: 500, critical: 1000 },
-  cross:          { label: "股债综合预警",     unit: "",   vix: 30, vvix: 140, move: 140 },
-  term:           { label: "VIX 期限结构倒挂", unit: "",   warning: 1.0, critical: 1.1, hyst_abs: 0.02 },
-  vix_jump:       { label: "VIX 单日急升",     unit: "%",  warning: 25,  critical: 50, event: true },
-  hy_widen:       { label: "HY OAS 急速走阔",  unit: "bp", warning: 25,  warning_5d: 50, event: true },
-  composite:      { label: "综合情绪压力分",   unit: "分", warning: 85,  hyst_abs: 5 },
-  composite_jump: { label: "压力分 5 日急升",  unit: "分", warning: 25,  event: true },
-  opt_sell_put:   { label: "Sell Put 恐慌卖方窗", unit: "", warning: 20, critical: 26, event: true, kind: "opportunity" },
-  opt_sell_call:  { label: "Sell Call 备兑收租窗", unit: "", warning: 65, critical: 72, event: true, kind: "opportunity" }
+  vix:            { label: "VIX 恐慌指数",         unit: "",   warning: 35,   critical: 40 },
+  vix_low:        { label: "VIX 低波自满",         unit: "",   warning: 13,   critical: 11,   direction: "below", kind: "overheat" },
+  vvix:           { label: "VVIX 波动率",          unit: "",   warning: 140 },
+  skew:           { label: "SKEW 黑天鹅",          unit: "",   warning: 150 },
+  move:           { label: "MOVE 债市波动",        unit: "",   warning: 140 },
+  hy_oas:         { label: "HY OAS 信用利差",      unit: "bp", warning: 500,  critical: 1000 },
+  cross:          { label: "股债综合预警",         unit: "",   vix: 30, vvix: 140, move: 140 },
+  overheat:       { label: "低波过热见顶预警",     unit: "",   vix: 13, term: 0.85, rsi: 70, skew: 145, hyst_vix: 0.65, hyst_term: 0.02, direction: "below", kind: "overheat" },
+  term:           { label: "VIX 期限结构倒挂",     unit: "",   warning: 1.0,  critical: 1.1,  hyst_abs: 0.02 },
+  term_contango:  { label: "VIX 期限深度升水",     unit: "",   warning: 0.85, critical: 0.80, vix_max: 20, hyst_abs: 0.02, direction: "below", kind: "overheat" },
+  vix_jump:       { label: "VIX 单日急升",         unit: "%",  warning: 25,   critical: 50,   event: true },
+  hy_widen:       { label: "HY OAS 急速走阔",      unit: "bp", warning: 25,   warning_5d: 50, event: true },
+  composite:      { label: "综合情绪压力分",       unit: "分", warning: 85,   hyst_abs: 5 },
+  composite_low:  { label: "情绪压力极低（自满）", unit: "分", warning: 15,   hyst_abs: 5,    direction: "below", kind: "overheat" },
+  composite_jump: { label: "压力分 5 日急升",      unit: "分", warning: 25,   event: true },
+  opt_sell_put:   { label: "Sell Put 恐慌卖方窗",  unit: "",   warning: 20,   critical: 26,   event: true, kind: "opportunity" },
+  opt_sell_call:  { label: "Sell Call 备兑收租窗", unit: "",   warning: 65,   critical: 72,   event: true, kind: "opportunity" }
 };
 let ACTIVE_ALERT_THRESHOLDS = DEFAULT_ALERT_THRESHOLDS;
 const DEFAULT_OPTIONS_SIGNAL = {
@@ -4993,13 +5038,22 @@ const DEFAULT_OPTIONS_SIGNAL = {
   sell_call: {
     veto_rsi_max: 40.0, veto_term_ratio_min: 1.05,
     overbought_rsi_min: 65.0, overbought_ma200_min: 5.0, overbought_skew_min: 140.0,
+    complacent_vix_max: 13.0, complacent_term_max: 0.85,
     spot_up_spx_pct: 0.4, spot_up_vix_pct: 3.0, strong_rsi_min: 72.0, strong_ma200_min: 10.0,
     bounce_vix_min: 20.0, bounce_rsi_min: 48.0, bounce_rsi_max: 65.0, bounce_spx_pct_min: 0.5,
     strong_bounce_vix_min: 25.0, strong_bounce_rsi_min: 50.0, strong_bounce_spx_pct_min: 1.0
   }
 };
 let ACTIVE_OPTIONS_SIGNAL = DEFAULT_OPTIONS_SIGNAL;
-const ALERT_ORDER = ['opt_sell_put', 'opt_sell_call', 'vix', 'vvix', 'skew', 'move', 'hy_oas', 'term', 'vix_jump', 'hy_widen', 'composite', 'composite_jump', 'cross'];
+const ALERT_ORDER = [
+  'opt_sell_put', 'opt_sell_call',
+  'vix', 'vix_low',
+  'term', 'term_contango',
+  'cross', 'overheat',
+  'composite', 'composite_low', 'composite_jump',
+  'vvix', 'skew', 'move', 'hy_oas',
+  'vix_jump', 'hy_widen'
+];
 
 function alertSpec(key){
   return (ACTIVE_ALERT_THRESHOLDS && ACTIVE_ALERT_THRESHOLDS[key]) || DEFAULT_ALERT_THRESHOLDS[key];
@@ -5011,11 +5065,11 @@ function alertExpectedDate(key, data){
   if(key === 'move') return ind.move && ind.move.date;
   if(key === 'vvix') return ind.vvix && ind.vvix.date;
   if(key === 'skew') return ind.skew && ind.skew.date;
-  if(key === 'term'){
+  if(key === 'term' || key === 'term_contango' || key === 'overheat'){
     const t = data && data.term_structure;
     return (t && t.date) || (ind.vix && ind.vix.date);
   }
-  if(key === 'composite' || key === 'composite_jump'){
+  if(key === 'composite' || key === 'composite_low' || key === 'composite_jump'){
     const ch = data && data.composite && data.composite.history;
     if(Array.isArray(ch) && ch.length && ch[ch.length - 1] && ch[ch.length - 1].date){
       return ch[ch.length - 1].date;
@@ -5120,6 +5174,8 @@ function computeOptionsWindow(data, cfgOverride){
     }
   }
 
+  const lowVolOverheat = vixVal < (sc.complacent_vix_max !== undefined ? sc.complacent_vix_max : 13.0)
+    && termRatio !== null && termRatio < (sc.complacent_term_max !== undefined ? sc.complacent_term_max : 0.85);
   const callVeto = (rsi !== null && rsi <= sc.veto_rsi_max)
     || (termRatio !== null && termRatio >= sc.veto_term_ratio_min && (spxPct === null || spxPct < 0));
   let callLevel = 'normal', callTag = '';
@@ -5130,6 +5186,7 @@ function computeOptionsWindow(data, cfgOverride){
     const c1Warn = rsi !== null && rsi >= sc.overbought_rsi_min && (
       (vsMa200 !== null && vsMa200 >= sc.overbought_ma200_min)
       || (skewVal !== null && skewVal >= sc.overbought_skew_min)
+      || lowVolOverheat
       || (spxPct !== null && vixPct !== null && spxPct >= sc.spot_up_spx_pct && vixPct >= sc.spot_up_vix_pct)
     );
     const c2Strong = vixVal >= sc.strong_bounce_vix_min && rsi !== null
@@ -5145,6 +5202,9 @@ function computeOptionsWindow(data, cfgOverride){
       callTag = '过热锁利窗';
       callParts.push(`SPX RSI ${fmtOptFixed(rsi, 1)}`);
       callParts.push(`距MA200 ${fmtOptSigned(vsMa200, 1)}%`);
+      if(lowVolOverheat){
+        callParts.push(`低波深度升水（VIX ${fmtOptFixed(vixVal, 2)} / 期限 ${fmtOptFixed(termRatio, 2)}，宜配领口保护）`);
+      }
     } else if(c2Strong){
       callLevel = 'critical';
       callTag = '肥波反抽窗';
@@ -5156,6 +5216,9 @@ function computeOptionsWindow(data, cfgOverride){
       callParts.push(`SPX RSI ${fmtOptFixed(rsi, 1)}`);
       if(vsMa200 !== null && vsMa200 >= sc.overbought_ma200_min) callParts.push(`距MA200 ${fmtOptSigned(vsMa200, 1)}%`);
       if(skewVal !== null && skewVal >= sc.overbought_skew_min) callParts.push(`SKEW ${fmtOptFixed(skewVal, 1)} 偏高`);
+      if(lowVolOverheat){
+        callParts.push(`低波深度升水（VIX ${fmtOptFixed(vixVal, 2)} / 期限 ${fmtOptFixed(termRatio, 2)}，宜配领口保护）`);
+      }
       if(spxPct !== null && vixPct !== null && spxPct >= sc.spot_up_spx_pct && vixPct >= sc.spot_up_vix_pct){
         callParts.push('股涨波升（逼空特征）');
       }
@@ -5192,6 +5255,11 @@ function computeOptionsWindow(data, cfgOverride){
     label = '慎卖 Put · 系统性风险熔断';
     tone = 'b-red';
     summary = `${caution}；暂不提示恐慌卖 Put，防范尾部穿仓`;
+  } else if(lowVolOverheat){
+    action = 'complacent';
+    label = '低波过热 · 宜买保护 / 控仓';
+    tone = 'b-purple';
+    summary = `VIX ${fmtOptFixed(vixVal, 2)} · VIX/VIX3M ${fmtOptFixed(termRatio, 2)} 深度升水；隐波极低卖方性价比差，宜逢高锁利、配领口或廉价买 Put 对冲`;
   } else {
     action = 'neutral';
     label = '中性观望';
@@ -5216,10 +5284,14 @@ function computeAttribution(data){
   const stVix  = statusFor('vix', ind.vix.value, ind.vix.change_pct);
   const stMove = statusFor('move', ind.move.value, ind.move.change_pct);
   const stHy   = statusFor('hy_oas', hy.value_bp, hyPct, hy.change_bp);
-  const sev = { 'b-green': 0, 'b-amber': 1, 'b-orange': 2, 'b-red': 3 };
+  const sev = { 'b-green': 0, 'b-purple': 0.5, 'b-amber': 1, 'b-orange': 2, 'b-red': 3 };
   const eqHot = sev[stVix.cls] >= 1;
   const bondHot = sev[stMove.cls] >= 1;
   const creditHot = sev[stHy.cls] >= 1;
+  const ts = data.term_structure || {};
+  const termRatio = (ts.vix && ts.vix3m) ? (Number(ts.vix) / Number(ts.vix3m)) : null;
+  const vixLow = Number(ind.vix.value) < 13.0;
+  const deepContango = termRatio !== null && termRatio < 0.85 && Number(ind.vix.value) < 20.0;
   const worst = (...clsList) => clsList.reduce((a, b) => (sev[b] > sev[a] ? b : a));
 
   let regime, tone, summary;
@@ -5251,6 +5323,14 @@ function computeAttribution(data){
     regime = '信用率先走阔 · 股债平静';
     tone = stHy.cls;
     summary = '高收益信用利差走阔或异动，股债波动率仍处常态，需警惕信用面隐蔽压力';
+  } else if(vixLow && deepContango){
+    regime = '低波自满 · 警惕过热见顶';
+    tone = 'b-purple';
+    summary = 'VIX 跌破 13 且期限结构深度升水，市场处于极端低波自满状态，尾部保护廉价但需防情绪反转与阶段见顶';
+  } else if(vixLow){
+    regime = '股市低波自满 · 债信平静';
+    tone = 'b-purple';
+    summary = 'VIX 处于 13 下方低波自满带，债市与信用利差平稳，市场乐观充分但保护偏薄';
   } else {
     regime = '全市场整体平静';
     tone = 'b-green';
@@ -5258,11 +5338,11 @@ function computeAttribution(data){
   }
 
   const notes = [];
-  const ts = data.term_structure || {};
-  if(ts.vix && ts.vix3m){
-    const ratio = Number(ts.vix) / Number(ts.vix3m);
-    if(ratio >= 1.0){
-      notes.push(`VIX 期限结构倒挂（VIX/VIX3M ${ratio.toFixed(2)}），近端恐慌集中`);
+  if(termRatio !== null){
+    if(termRatio >= 1.0){
+      notes.push(`VIX 期限结构倒挂（VIX/VIX3M ${termRatio.toFixed(2)}），近端恐慌集中`);
+    } else if(deepContango){
+      notes.push(`VIX 期限结构深度升水（VIX/VIX3M ${termRatio.toFixed(2)} < 0.85），近端过度乐观自满`);
     }
   }
   const vvixVal = ind.vvix && ind.vvix.value;
@@ -5291,10 +5371,14 @@ function alertThresholdText(key){
   const s = alertSpec(key);
   const u = s.unit || '';
   if(key === 'cross') return `VIX≥${s.vix} 且 (VVIX≥${s.vvix} 或 MOVE≥${s.move})`;
+  if(key === 'overheat') return `VIX<${s.vix} 且 期限<${s.term}（+RSI≥${s.rsi}/SKEW≥${s.skew} 严重）`;
+  if(key === 'vix_low') return `<${s.warning}${u} 预警 / <${s.critical}${u} 严重`;
   if(key === 'term') return `VIX/VIX3M ≥${s.warning} 预警 / ≥${s.critical} 严重`;
+  if(key === 'term_contango') return `VIX<${s.vix_max || 20} 且 期限<${s.warning} 预警 / <${s.critical} 严重`;
   if(key === 'vix_jump') return `单日 ≥+${s.warning}% 预警 / ≥+${s.critical}% 严重`;
   if(key === 'hy_widen') return `单日 ≥+${s.warning}bp 或 5日 ≥+${s.warning_5d}bp`;
   if(key === 'composite') return `≥${s.warning}${u} 预警（回滞 ${s.hyst_abs || 5}${u}）`;
+  if(key === 'composite_low') return `<${s.warning}${u} 预警（回滞 ${s.hyst_abs || 5}${u}）`;
   if(key === 'composite_jump') return `5日 ≥+${s.warning}${u} 预警`;
   if(key === 'opt_sell_put') return `VIX ≥${s.warning} 恐慌窗 / ≥${s.critical}+倒挂 黄金窗（HY≥600 熔断）`;
   if(key === 'opt_sell_call') return `RSI ≥${s.warning} 过热 / VIX≥20 高波反抽`;
@@ -5316,11 +5400,34 @@ function alertLevel(key, d){
   if(key === 'cross'){
     return (v('vix') >= s.vix && (v('vvix') >= s.vvix || v('move') >= s.move)) ? 'warning' : 'normal';
   }
+  if(key === 'overheat'){
+    const t = d.term_structure;
+    if(!t || !t.vix || !t.vix3m) return 'normal';
+    const ratio = Math.round((Number(t.vix) / Number(t.vix3m)) * 1000) / 1000;
+    if(!(Number(v('vix')) < s.vix && ratio < s.term)) return 'normal';
+    const rsi = d.spx && d.spx.stats && d.spx.stats.rsi_14;
+    const skew = ind.skew && ind.skew.value;
+    const confirmed = (rsi !== null && rsi !== undefined && Number(rsi) >= s.rsi)
+      || (skew !== null && skew !== undefined && Number(skew) >= s.skew);
+    return confirmed ? 'critical' : 'warning';
+  }
+  if(key === 'vix_low'){
+    const val = Number(v('vix'));
+    if(s.critical !== undefined && val < s.critical) return 'critical';
+    return val < s.warning ? 'warning' : 'normal';
+  }
   if(key === 'term'){
     const t = d.term_structure;
     if(!t || !t.vix || !t.vix3m) return 'normal';
     const ratio = t.vix / t.vix3m;
     return ratio >= s.critical ? 'critical' : ratio >= s.warning ? 'warning' : 'normal';
+  }
+  if(key === 'term_contango'){
+    const t = d.term_structure;
+    if(!t || !t.vix || !t.vix3m) return 'normal';
+    if(Number(ind.vix.value) >= (s.vix_max !== undefined ? s.vix_max : 20)) return 'normal';
+    const ratio = Math.round((Number(t.vix) / Number(t.vix3m)) * 1000) / 1000;
+    return ratio < s.critical ? 'critical' : ratio < s.warning ? 'warning' : 'normal';
   }
   if(key === 'vix_jump'){
     const pct = ind.vix.change_pct;
@@ -5336,6 +5443,11 @@ function alertLevel(key, d){
     const sc = d.composite && d.composite.score;
     if(sc === null || sc === undefined) return 'normal';
     return sc >= s.warning ? 'warning' : 'normal';
+  }
+  if(key === 'composite_low'){
+    const sc = d.composite && d.composite.score;
+    if(sc === null || sc === undefined) return 'normal';
+    return sc < s.warning ? 'warning' : 'normal';
   }
   if(key === 'composite_jump'){
     const d5 = d.composite && d.composite.chg_5d;
@@ -5355,16 +5467,33 @@ function alertLevel(key, d){
 function alertProximity(key, d){
   const ind = d.indicators;
   const s = alertSpec(key);
+  const vixLowProx = (val, thr) => val < thr ? 100 : Math.max(0, Math.min(99, Math.round(((20 - val) / (20 - thr)) * 100)));
+  const contangoProx = (ratio, thr) => ratio < thr ? 100 : Math.max(0, Math.min(99, Math.round(((1.0 - ratio) / (1.0 - thr)) * 100)));
   if(key === 'cross'){
     const pVix = ind.vix.value / s.vix;
     const pSec = Math.max(ind.vvix.value / s.vvix, ind.move.value / s.move);
     return Math.max(0, Math.min(100, Math.round(Math.min(pVix, pSec) * 100)));
+  }
+  if(key === 'vix_low'){
+    return vixLowProx(Number(ind.vix.value), s.warning);
+  }
+  if(key === 'overheat'){
+    const t = d.term_structure;
+    if(!t || !t.vix || !t.vix3m) return 0;
+    const ratio = Number(t.vix) / Number(t.vix3m);
+    return Math.min(vixLowProx(Number(ind.vix.value), s.vix), contangoProx(ratio, s.term));
   }
   if(key === 'term'){
     const t = d.term_structure;
     if(!t || !t.vix || !t.vix3m) return 0;
     const ratio = t.vix / t.vix3m;
     return Math.max(0, Math.min(100, Math.round((ratio / s.warning) * 100)));
+  }
+  if(key === 'term_contango'){
+    const t = d.term_structure;
+    if(!t || !t.vix || !t.vix3m) return 0;
+    if(Number(ind.vix.value) >= (s.vix_max !== undefined ? s.vix_max : 20)) return 0;
+    return contangoProx(Number(t.vix) / Number(t.vix3m), s.warning);
   }
   if(key === 'vix_jump'){
     const pct = Math.max(0, Number(ind.vix.change_pct || 0));
@@ -5378,6 +5507,12 @@ function alertProximity(key, d){
   if(key === 'composite'){
     const sc = Number((d.composite && d.composite.score) || 0);
     return Math.max(0, Math.min(100, Math.round((sc / s.warning) * 100)));
+  }
+  if(key === 'composite_low'){
+    const sc = d.composite && d.composite.score;
+    if(sc === null || sc === undefined) return 0;
+    const n = Number(sc);
+    return n < s.warning ? 100 : Math.max(0, Math.min(99, Math.round(((50 - n) / (50 - s.warning)) * 100)));
   }
   if(key === 'composite_jump'){
     const d5 = Math.max(0, Number((d.composite && d.composite.chg_5d) || 0));
@@ -5406,7 +5541,13 @@ function alertCurrentText(key, data){
   const ind = data.indicators;
   if(key === 'hy_oas') return ind.hy_oas.value_bp + ' bp';
   if(key === 'cross') return 'VIX ' + ind.vix.value;
-  if(key === 'term'){
+  if(key === 'vix_low') return String(ind.vix.value);
+  if(key === 'overheat'){
+    const t = data.term_structure;
+    const rTxt = (t && t.vix && t.vix3m) ? (t.vix / t.vix3m).toFixed(3) : '—';
+    return `VIX ${ind.vix.value} · 期限 ${rTxt}`;
+  }
+  if(key === 'term' || key === 'term_contango'){
     const t = data.term_structure;
     return (t && t.vix && t.vix3m) ? (t.vix / t.vix3m).toFixed(3) : '—';
   }
@@ -5421,7 +5562,7 @@ function alertCurrentText(key, data){
     const s5 = (d5 !== null && d5 !== undefined) ? ` / 5日 ${d5 > 0 ? '+' : ''}${Math.round(d5)}bp` : '';
     return s1 + s5;
   }
-  if(key === 'composite'){
+  if(key === 'composite' || key === 'composite_low'){
     const sc = data.composite && data.composite.score;
     return (sc !== null && sc !== undefined) ? `${sc} / 100` : '—';
   }
@@ -5504,21 +5645,28 @@ function renderAlerts(data, state){
     const lvl = (serverLvl && expectedDate && st[key].date === expectedDate)
       ? serverLvl : rawLvl;
     const isOpt = spec.kind === 'opportunity';
+    const isOverheat = spec.kind === 'overheat';
     const cls = isOpt
       ? (lvl === 'normal' ? 'b-grey' : 'b-blue')
-      : (lvl === 'critical' ? 'b-red' : lvl === 'warning' ? 'b-amber' : 'b-green');
+      : isOverheat
+        ? (lvl === 'normal' ? 'b-green' : 'b-purple')
+        : (lvl === 'critical' ? 'b-red' : lvl === 'warning' ? 'b-amber' : 'b-green');
     const label = isOpt
       ? (lvl === 'critical' ? (key === 'opt_sell_put' ? '高溢价窗' : '强信号窗') : lvl === 'warning' ? '机会窗口' : '等待窗口')
-      : (lvl === 'critical' ? '严重告警' : lvl === 'warning' ? '触线预警' : '运行正常');
+      : isOverheat
+        ? (lvl === 'critical' ? '极端过热' : lvl === 'warning' ? '过热预警' : '运行正常')
+        : (lvl === 'critical' ? '严重告警' : lvl === 'warning' ? '触线预警' : '运行正常');
     const cur = alertCurrentText(key, data);
     const last = st[key] ? fmtBJ(st[key].last_sent_at_utc) : (isOpt ? '从未提醒' : '从未报警');
     const prox = alertProximity(key, data);
     const proxCol = isOpt
       ? (lvl !== 'normal' ? 'var(--accent)' : 'var(--text-dim)')
-      : (lvl === 'critical' ? 'var(--red-solid)' : (lvl === 'warning' || prox >= 88) ? 'var(--amber-solid)' : 'var(--green-solid)');
+      : isOverheat
+        ? ((lvl !== 'normal' || prox >= 80) ? 'var(--purple-solid)' : 'var(--green-solid)')
+        : (lvl === 'critical' ? 'var(--red-solid)' : (lvl === 'warning' || prox >= 88) ? 'var(--amber-solid)' : 'var(--green-solid)');
 
     return `
-      <div class="alert-box${isOpt ? ' is-opt' : ''} lvl-${lvl}">
+      <div class="alert-box${isOpt ? ' is-opt' : ''}${isOverheat ? ' is-overheat' : ''} lvl-${lvl}">
         <div class="alert-box-top">
           <span class="alert-name">${escapeHtml(spec.label)}</span>
           <span class="badge ${cls}">${label}</span>
@@ -5657,6 +5805,10 @@ function renderAlertHistory(doc){
   }
   const evBadge = ev => {
     if(ev.event === 'resolved') return '<span class="badge b-green">解除</span>';
+    const sp = alertSpec(ev.key);
+    if(sp && sp.kind === 'overheat'){
+      return `<span class="badge b-purple">${ev.event === 'upgraded' ? '过热升级' : (ev.to_level === 'critical' ? '极端过热' : '过热预警')}</span>`;
+    }
     if(ev.event === 'upgraded' || ev.to_level === 'critical') return `<span class="badge b-red">${ev.event === 'upgraded' ? '升级严重' : '严重触发'}</span>`;
     return '<span class="badge b-amber">触线预警</span>';
   };

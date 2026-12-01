@@ -58,23 +58,36 @@ DASHBOARD_URL = "https://mon.infidea.app/"
 # warning = alert, critical = severe. Keys without "critical" only ever warn.
 ALERT_THRESHOLDS = {
     "vix": {"label": "VIX 恐慌指数", "unit": "", "warning": 35, "critical": 40},
+    "vix_low": {"label": "VIX 低波自满", "unit": "", "warning": 13, "critical": 11,
+                "direction": "below", "kind": "overheat"},
     "vvix": {"label": "VVIX 波动率", "unit": "", "warning": 140},
     "skew": {"label": "SKEW 黑天鹅", "unit": "", "warning": 150},
     "move": {"label": "MOVE 债市波动", "unit": "", "warning": 140},
     "hy_oas": {"label": "HY OAS 信用利差", "unit": "bp", "warning": 500, "critical": 1000},
     # Cross-check: VIX high AND (VVIX or MOVE high).
     "cross": {"label": "综合预警", "unit": "", "vix": 30, "vvix": 140, "move": 140},
+    # Symmetric complacency / overheating combo: VIX < 13 AND VIX/VIX3M < 0.85
+    # (critical when confirmed by SPX RSI >= 70 or SKEW >= 145).
+    "overheat": {"label": "低波过热见顶预警", "unit": "", "vix": 13, "term": 0.85,
+                 "rsi": 70, "skew": 145, "hyst_vix": 0.65, "hyst_term": 0.02,
+                 "direction": "below", "kind": "overheat"},
     # VIX / VIX3M ratio: > 1 = backwardation (near-term fear above 3M).
     "term": {"label": "VIX 期限结构倒挂", "unit": "", "warning": 1.0,
              "critical": 1.1, "hyst_abs": 0.02},
+    # Symmetric deep contango: VIX / VIX3M < 0.85 while VIX < 20 = extreme short-term complacency.
+    "term_contango": {"label": "VIX 期限深度升水", "unit": "", "warning": 0.85,
+                      "critical": 0.80, "vix_max": 20, "hyst_abs": 0.02,
+                      "direction": "below", "kind": "overheat"},
     # Velocity ("event") alerts: no hysteresis and no "解除" notice.
     "vix_jump": {"label": "VIX 单日急升", "unit": "%", "warning": 25,
                  "critical": 50, "event": True},
     "hy_widen": {"label": "HY OAS 急速走阔", "unit": "bp", "warning": 25,
                  "warning_5d": 50, "event": True},
-    # Composite stress score (0-100): high-stress band (with hysteresis) + 5d surge.
+    # Composite stress score (0-100): high-stress band, low-vol complacency band, + 5d surge.
     "composite": {"label": "综合情绪压力分", "unit": "分", "warning": 85,
                   "hyst_abs": 5},
+    "composite_low": {"label": "情绪压力极低（自满）", "unit": "分", "warning": 15,
+                      "hyst_abs": 5, "direction": "below", "kind": "overheat"},
     "composite_jump": {"label": "压力分 5 日急升", "unit": "分", "warning": 25,
                        "event": True},
     # Aggressive options-seller windows (opportunity reminders, non-critical Bark).
@@ -116,6 +129,8 @@ OPTIONS_SIGNAL_CONFIG = {
         "overbought_rsi_min": 65.0,
         "overbought_ma200_min": 5.0,
         "overbought_skew_min": 140.0,
+        "complacent_vix_max": 13.0,
+        "complacent_term_max": 0.85,
         "spot_up_spx_pct": 0.4,
         "spot_up_vix_pct": 3.0,
         "strong_rsi_min": 72.0,
@@ -176,8 +191,9 @@ NODE_LABELS = {"vix": "VIX", "vvix": "VVIX", "skew": "SKEW", "move": "MOVE",
                "spx": "标普 500", "hy_oas": "HY OAS"}
 
 STATUS_BANDS = {
-    "vix": {"bands": [[20, "平静", "b-green"], [30, "警惕", "b-amber"],
-                      [40, "紧张", "b-orange"], [None, "恐慌", "b-red"]],
+    "vix": {"bands": [[13, "自满", "b-purple"], [20, "平静", "b-green"],
+                      [30, "警惕", "b-amber"], [40, "紧张", "b-orange"],
+                      [None, "恐慌", "b-red"]],
             "calm": [None, 20], "jump": {"pct": 10}},
     "vvix": {"bands": [[70, "偏低", "b-green"], [120, "正常", "b-green"],
                        [140, "偏高", "b-amber"], [None, "极端", "b-red"]],
@@ -194,8 +210,9 @@ STATUS_BANDS = {
                          [None, "信用极端", "b-red"]],
                "calm": [300, 500], "jump": {"abs": 25}},
 }
-_STATUS_SEV = {"b-green": 0, "b-amber": 1, "b-orange": 2, "b-red": 3}
-_VERDICT_TITLES = {"b-green": "整体平静", "b-amber": "有所升温，未到恐慌",
+_STATUS_SEV = {"b-green": 0, "b-purple": 0.5, "b-amber": 1, "b-orange": 2, "b-red": 3}
+_VERDICT_TITLES = {"b-purple": "低波自满，警惕过热", "b-green": "整体平静",
+                   "b-amber": "有所升温，未到恐慌",
                    "b-orange": "压力明显", "b-red": "高度紧张"}
 
 FETCH_ALERT_TEXT = {

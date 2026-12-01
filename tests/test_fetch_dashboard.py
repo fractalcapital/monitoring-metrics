@@ -516,6 +516,130 @@ class StatsAndAlertsTests(unittest.TestCase):
                 _, s2 = fd.process_alerts(p_calm, state_path, t0 + dt.timedelta(hours=2))
                 self.assertNotIn("opt_sell_put:resolved", s2)
 
+    def test_symmetric_overheating_complacency_alerts_and_recovery(self):
+        # 1. VIX low complacency + hysteresis (<13 warn / <11 critical, +5% hysteresis)
+        self.assertEqual(fd.evaluate_alerts(_make_payload(vix=13.0, vix3m=14.5))["vix_low"]["level"], "normal")
+        self.assertEqual(fd.evaluate_alerts(_make_payload(vix=12.5, vix3m=14.5))["vix_low"]["level"], "warning")
+        # Holds warning at 13.4 (< 13 * 1.05 = 13.65), clears at 13.7
+        self.assertEqual(
+            fd.evaluate_alerts(_make_payload(vix=13.4, vix3m=15.0), {"vix_low": "warning"})["vix_low"]["level"],
+            "warning",
+        )
+        self.assertEqual(
+            fd.evaluate_alerts(_make_payload(vix=13.7, vix3m=15.0), {"vix_low": "warning"})["vix_low"]["level"],
+            "normal",
+        )
+        self.assertEqual(fd.evaluate_alerts(_make_payload(vix=10.8, vix3m=14.0))["vix_low"]["level"], "critical")
+        self.assertEqual(
+            fd.evaluate_alerts(_make_payload(vix=11.4, vix3m=14.5), {"vix_low": "critical"})["vix_low"]["level"],
+            "critical",
+        )
+        self.assertEqual(
+            fd.evaluate_alerts(_make_payload(vix=11.8, vix3m=14.5), {"vix_low": "critical"})["vix_low"]["level"],
+            "warning",
+        )
+
+        # 2. Deep contango alert (<0.85 warn / <0.80 critical, gated on VIX < 20)
+        self.assertEqual(fd.evaluate_alerts(_make_payload(vix=14.0, vix3m=17.0))["term_contango"]["level"], "warning")
+        self.assertEqual(fd.evaluate_alerts(_make_payload(vix=12.0, vix3m=15.5))["term_contango"]["level"], "critical")
+        # Hysteresis: 14.6 / 17.0 = 0.859 (< 0.87) holds warning; 15.0 / 17.0 = 0.882 clears
+        self.assertEqual(
+            fd.evaluate_alerts(_make_payload(vix=14.6, vix3m=17.0), {"term_contango": "warning"})["term_contango"]["level"],
+            "warning",
+        )
+        self.assertEqual(
+            fd.evaluate_alerts(_make_payload(vix=15.0, vix3m=17.0), {"term_contango": "warning"})["term_contango"]["level"],
+            "normal",
+        )
+        # High VIX (>= 20) with steep contango is event kink, NOT complacency
+        self.assertEqual(fd.evaluate_alerts(_make_payload(vix=24.0, vix3m=30.0))["term_contango"]["level"], "normal")
+
+        # 3. Overheat combo alert (VIX < 13 AND VIX/VIX3M < 0.85; critical with RSI >= 70 or SKEW >= 145)
+        p_oh_warn = _make_payload(vix=12.2, vix3m=14.8, skew=132.0, move=88.0, hy=315)
+        p_oh_warn["spx"]["stats"] = {"rsi_14": 58.0, "vs_ma200_pct": 6.0}
+        p_oh_warn["composite"] = {
+            "score": 12,
+            "change": -2,
+            "chg_5d": -8,
+            "components": {"vix": 8, "move": 15, "hy_oas": 12, "vvix": 14},
+            "history": [{"date": "2026-11-25", "value": 12}],
+        }
+        ev_oh = fd.evaluate_alerts(p_oh_warn)
+        self.assertEqual(ev_oh["overheat"]["level"], "warning")
+        self.assertEqual(ev_oh["composite_low"]["level"], "warning")
+        # Composite low hysteresis: 18 (< 15+5=20) holds warning, 20 clears
+        p_oh_warn["composite"]["score"] = 18
+        self.assertEqual(
+            fd.evaluate_alerts(p_oh_warn, {"composite_low": "warning"})["composite_low"]["level"],
+            "warning",
+        )
+        p_oh_warn["composite"]["score"] = 20
+        self.assertEqual(
+            fd.evaluate_alerts(p_oh_warn, {"composite_low": "warning"})["composite_low"]["level"],
+            "normal",
+        )
+
+        # Confirmed critical overheat via SPX RSI >= 70
+        p_oh_crit = _make_payload(vix=12.2, vix3m=14.8, skew=132.0, move=88.0, hy=315)
+        p_oh_crit["spx"]["stats"] = {"rsi_14": 71.5, "vs_ma200_pct": 8.0}
+        self.assertEqual(fd.evaluate_alerts(p_oh_crit)["overheat"]["level"], "critical")
+
+        # 4. Attribution, options window, and status pushes reflect low-vol complacency
+        attr_oh = fd.cross_market_attribution(p_oh_warn)
+        self.assertEqual(attr_oh["regime"], "低波自满 · 警惕过热见顶")
+        self.assertEqual(attr_oh["tone"], "b-purple")
+        self.assertIn("深度升水", attr_oh["summary"])
+
+        opt_comp = fd.evaluate_options_window(p_oh_warn)
+        self.assertEqual(opt_comp["action"], "complacent")
+        self.assertEqual(opt_comp["tone"], "b-purple")
+        self.assertIn("宜买保护", opt_comp["label"])
+
+        p_oh_call = _make_payload(vix=12.2, vix3m=14.8, skew=132.0, move=88.0, hy=315)
+        p_oh_call["spx"]["stats"] = {"rsi_14": 66.0, "vs_ma200_pct": 3.0}
+        opt_call = fd.evaluate_options_window(p_oh_call)
+        self.assertEqual(opt_call["action"], "sell_call")
+        self.assertEqual(opt_call["sell_call"]["level"], "warning")
+        self.assertIn("低波深度升水", opt_call["summary"])
+
+        _, status_body, status_tpl = fd.build_status_message(p_oh_warn)
+        self.assertEqual(status_tpl, "purple")
+        self.assertIn("低波自满，警惕过热", status_body)
+        self.assertIn("深度升水(自满)", status_body)
+        card = fd.build_status_feishu_card(p_oh_warn)
+        self.assertEqual(card["header"]["template"], "purple")
+        chart_el = next(e for e in card["body"]["elements"] if e["tag"] == "chart")
+        self.assertEqual(chart_el["chart_spec"]["color"], ["#7c3aed"])
+
+        # 5. End-to-end process_alerts: purple/carmine card + Bark active + recovery notice
+        with tempfile.TemporaryDirectory() as td:
+            state_path = Path(td) / "alert_state.json"
+            sent_feishu = []
+            sent_bark = []
+            with mock.patch.dict(os.environ, {"FEISHU_WEBHOOK_URL": "http://fake", "BARK_URL": "http://fake"}), \
+                 mock.patch.object(fd, "send_feishu_card", side_effect=lambda *a: (sent_feishu.append(a), True)[1]), \
+                 mock.patch.object(fd, "send_bark", side_effect=lambda *a: (sent_bark.append(a), True)[1]):
+                t0 = dt.datetime(2026, 11, 25, 22, 0, tzinfo=dt.timezone.utc)
+                _, s1 = fd.process_alerts(p_oh_crit, state_path, t0)
+                self.assertIn("vix_low", s1)
+                self.assertIn("term_contango", s1)
+                self.assertIn("overheat", s1)
+                oh_feishu = [x for x in sent_feishu if "低波过热见顶预警" in x[0]]
+                vix_low_feishu = [x for x in sent_feishu if "VIX 低波自满" in x[0]]
+                self.assertEqual(len(oh_feishu), 1)
+                self.assertEqual(oh_feishu[0][2], "carmine")  # critical overheat -> carmine
+                self.assertEqual(vix_low_feishu[0][2], "purple")  # warning overheat -> purple
+                # Overheat never uses Bark critical DND siren
+                self.assertTrue(all(x[2] == "warning" for x in sent_bark if "过热预警" in x[0]))
+
+                # Clear back to normal calm -> recovery notices sent
+                p_norm = _make_payload(vix=15.0, vix3m=16.5, move=95.0, hy=340)
+                _, s2 = fd.process_alerts(p_norm, state_path, t0 + dt.timedelta(hours=3))
+                self.assertIn("vix_low:resolved", s2)
+                self.assertIn("term_contango:resolved", s2)
+                self.assertIn("overheat:resolved", s2)
+                self.assertTrue(any("【过热预警·解除】低波过热见顶预警" in x[0] for x in sent_feishu))
+
 
 if __name__ == "__main__":
     unittest.main()

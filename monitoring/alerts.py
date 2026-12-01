@@ -29,6 +29,12 @@ from .series import _atomic_write_json
 
 
 def _level_for(value, spec):
+    if spec.get("direction") == "below":
+        if "critical" in spec and value < spec["critical"]:
+            return "critical"
+        if value < spec["warning"]:
+            return "warning"
+        return "normal"
     if "critical" in spec and value >= spec["critical"]:
         return "critical"
     if value >= spec["warning"]:
@@ -42,13 +48,14 @@ def _level_with_hysteresis(value, spec, old_level="normal"):
     old_level = old_level if old_level in LEVEL_SEVERITY else "normal"
     if LEVEL_SEVERITY[raw] >= LEVEL_SEVERITY[old_level]:
         return raw
+    below = spec.get("direction") == "below"
     lvl = old_level
     while LEVEL_SEVERITY[lvl] > LEVEL_SEVERITY[raw]:
         thr = spec.get(lvl)
         if thr is None:
             break
         band = spec.get("hyst_abs", abs(thr) * HYSTERESIS_PCT)
-        if value > thr - band:
+        if (value < thr + band) if below else (value > thr - band):
             return lvl
         lvl = "warning" if lvl == "critical" else "normal"
     return raw
@@ -197,6 +204,11 @@ def evaluate_options_window(payload, cfg=None):
                 put_parts.append("仍在急升脉冲中，宜分批拉远行权价")
 
     # --- 2. Sell Call (overbought euphoria OR high-vol bounce fat Call IV) ---
+    low_vol_overheat = (
+        vix_val < sc.get("complacent_vix_max", 13.0)
+        and term_ratio is not None
+        and term_ratio < sc.get("complacent_term_max", 0.85)
+    )
     call_veto = (
         (rsi is not None and rsi <= sc["veto_rsi_max"])
         or (term_ratio is not None and term_ratio >= sc["veto_term_ratio_min"]
@@ -216,6 +228,7 @@ def evaluate_options_window(payload, cfg=None):
             and (
                 (vs_ma200 is not None and vs_ma200 >= sc["overbought_ma200_min"])
                 or (skew_val is not None and skew_val >= sc["overbought_skew_min"])
+                or low_vol_overheat
                 or (spx_pct is not None and vix_pct is not None
                     and spx_pct >= sc["spot_up_spx_pct"]
                     and vix_pct >= sc["spot_up_vix_pct"])
@@ -240,6 +253,9 @@ def evaluate_options_window(payload, cfg=None):
             call_tag = "过热锁利窗"
             call_parts.append("SPX RSI %s" % _fmt_fixed(rsi, 1))
             call_parts.append("距MA200 %s%%" % _fmt_signed_fixed(vs_ma200, 1))
+            if low_vol_overheat:
+                call_parts.append("低波深度升水（VIX %s / 期限 %s，宜配领口保护）"
+                                  % (_fmt_fixed(vix_val, 2), _fmt_fixed(term_ratio, 2)))
         elif c2_strong:
             call_level = "critical"
             call_tag = "肥波反抽窗"
@@ -254,6 +270,9 @@ def evaluate_options_window(payload, cfg=None):
                 call_parts.append("距MA200 %s%%" % _fmt_signed_fixed(vs_ma200, 1))
             if skew_val is not None and skew_val >= sc["overbought_skew_min"]:
                 call_parts.append("SKEW %s 偏高" % _fmt_fixed(skew_val, 1))
+            if low_vol_overheat:
+                call_parts.append("低波深度升水（VIX %s / 期限 %s，宜配领口保护）"
+                                  % (_fmt_fixed(vix_val, 2), _fmt_fixed(term_ratio, 2)))
             if (spx_pct is not None and vix_pct is not None
                     and spx_pct >= sc["spot_up_spx_pct"]
                     and vix_pct >= sc["spot_up_vix_pct"]):
@@ -289,6 +308,12 @@ def evaluate_options_window(payload, cfg=None):
         label = "慎卖 Put · 系统性风险熔断"
         tone = "b-red"
         summary = "%s；暂不提示恐慌卖 Put，防范尾部穿仓" % caution
+    elif low_vol_overheat:
+        action = "complacent"
+        label = "低波过热 · 宜买保护 / 控仓"
+        tone = "b-purple"
+        summary = ("VIX %s · VIX/VIX3M %s 深度升水；隐波极低卖方性价比差，宜逢高锁利、配领口或廉价买 Put 对冲"
+                   % (_fmt_fixed(vix_val, 2), _fmt_fixed(term_ratio, 2)))
     else:
         action = "neutral"
         label = "中性观望"
@@ -327,12 +352,20 @@ def evaluate_alerts(payload, prev_levels=None):
         threshold = spec["critical"] if level == "critical" else spec["warning"]
         out[key] = _ev(level, d["value"], d["date"], threshold, _change_text(d))
 
+    # Symmetric low-vol complacency: VIX < 13 (warning) / < 11 (critical).
+    spec_vix_low = ALERT_THRESHOLDS["vix_low"]
+    d_vix = ind["vix"]
+    lvl_vix_low = _level_with_hysteresis(
+        d_vix["value"], spec_vix_low, prev_levels.get("vix_low", "normal"))
+    thr_vix_low = spec_vix_low["critical"] if lvl_vix_low == "critical" else spec_vix_low["warning"]
+    out["vix_low"] = _ev(lvl_vix_low, d_vix["value"], d_vix["date"], thr_vix_low, _change_text(d_vix))
+
     hy = ind["hy_oas"]
     spec = ALERT_THRESHOLDS["hy_oas"]
     level = _level_with_hysteresis(hy["value_bp"], spec, prev_levels.get("hy_oas", "normal"))
     threshold = spec["critical"] if level == "critical" else spec["warning"]
     out["hy_oas"] = _ev(level, hy["value_bp"], hy["date"], threshold,
-                        "%+.0fbp vs %s" % (hy["change_bp"], hy["prev_date"]))
+                        "%+.0fbp vs %s" % (hy["change_bp"], hy.get("prev_date")))
 
     # Cross-check: VIX >= 30 AND (VVIX >= 140 OR MOVE >= 140). Once on, each
     # leg may sit HYSTERESIS_PCT lower before it clears.
@@ -350,11 +383,12 @@ def evaluate_alerts(payload, prev_levels=None):
     out["cross"] = _ev("warning" if hit else "normal", ind["vix"]["value"],
                        ind["vix"]["date"], cross["vix"], change)
 
-    # VIX term structure: VIX / VIX3M > 1 = backwardation.
+    # VIX term structure: VIX / VIX3M > 1 = backwardation, < 0.85 = deep contango.
     ts = payload.get("term_structure") or {}
     spec = ALERT_THRESHOLDS["term"]
     if ts.get("vix") and ts.get("vix3m"):
         ratio = round(float(ts["vix"]) / float(ts["vix3m"]), 3)
+        ts_date = ts.get("date") or ind["vix"]["date"]
         level = _level_with_hysteresis(ratio, spec, prev_levels.get("term", "normal"))
         threshold = spec["critical"] if level == "critical" else spec["warning"]
         change = "VIX %.2f / VIX3M %.2f" % (ts["vix"], ts["vix3m"])
@@ -362,8 +396,46 @@ def evaluate_alerts(payload, prev_levels=None):
             change += "；VIX1D %.2f / VIX9D %.2f" % (ts["vix1d"], ts["vix9d"])
         if ts.get("date_mismatch"):
             change += "（各期限日期不一致）"
-        out["term"] = _ev(level, ratio, ts.get("date") or ind["vix"]["date"],
-                          threshold, change)
+        out["term"] = _ev(level, ratio, ts_date, threshold, change)
+
+        spec_ct = ALERT_THRESHOLDS["term_contango"]
+        if float(d_vix["value"]) < spec_ct.get("vix_max", 20):
+            lvl_ct = _level_with_hysteresis(ratio, spec_ct, prev_levels.get("term_contango", "normal"))
+        else:
+            lvl_ct = "normal"
+        thr_ct = spec_ct["critical"] if lvl_ct == "critical" else spec_ct["warning"]
+        out["term_contango"] = _ev(lvl_ct, ratio, ts_date, thr_ct, change)
+
+        # Symmetric complacency / overheating combo: VIX < 13 AND VIX/VIX3M < 0.85
+        # (critical when confirmed by SPX RSI >= 70 or SKEW >= 145).
+        oh = ALERT_THRESHOLDS["overheat"]
+        old_oh = prev_levels.get("overheat", "normal")
+        oh_vix_thr = round(oh["vix"] + (oh.get("hyst_vix", 0.65) if old_oh != "normal" else 0.0), 2)
+        oh_term_thr = round(oh["term"] + (oh.get("hyst_term", 0.02) if old_oh != "normal" else 0.0), 3)
+        oh_core = float(d_vix["value"]) < oh_vix_thr and ratio < oh_term_thr
+        spx_st = (payload.get("spx") or {}).get("stats") or {}
+        rsi_val = float(spx_st["rsi_14"]) if spx_st.get("rsi_14") is not None else None
+        skew_val = (float(ind["skew"]["value"])
+                    if ind.get("skew") and ind["skew"].get("value") is not None else None)
+        oh_rsi_thr = oh["rsi"] - (3.0 if old_oh == "critical" else 0.0)
+        oh_skew_thr = oh["skew"] - (5.0 if old_oh == "critical" else 0.0)
+        oh_confirms = []
+        if rsi_val is not None and rsi_val >= oh_rsi_thr:
+            oh_confirms.append("SPX RSI %s >= %g" % (_fmt_fixed(rsi_val, 1), oh_rsi_thr))
+        if skew_val is not None and skew_val >= oh_skew_thr:
+            oh_confirms.append("SKEW %s >= %g" % (_fmt_fixed(skew_val, 1), oh_skew_thr))
+        if oh_core and oh_confirms:
+            oh_level = "critical"
+            oh_change = "VIX %.2f < %g 且 VIX/VIX3M %.3f < %g；%s" % (
+                float(d_vix["value"]), oh_vix_thr, ratio, oh_term_thr, ", ".join(oh_confirms))
+        elif oh_core:
+            oh_level = "warning"
+            oh_change = "VIX %.2f < %g 且 VIX/VIX3M %.3f < %g" % (
+                float(d_vix["value"]), oh_vix_thr, ratio, oh_term_thr)
+        else:
+            oh_level = "normal"
+            oh_change = "VIX %.2f / VIX/VIX3M %.3f" % (float(d_vix["value"]), ratio)
+        out["overheat"] = _ev(oh_level, ratio, ts_date, oh["term"], oh_change)
 
     # Velocity: single-day VIX spike.
     spec = ALERT_THRESHOLDS["vix_jump"]
@@ -411,6 +483,12 @@ def evaluate_alerts(payload, prev_levels=None):
                 "%s %s%%" % (lbl, comps[k]) for k, lbl in comp_names if k in comps))
         out["composite"] = _ev(level, comp_score, comp_date, spec["warning"],
                                "；".join(c_parts) if c_parts else "-")
+
+        spec_cl = ALERT_THRESHOLDS["composite_low"]
+        lvl_cl = _level_with_hysteresis(
+            comp_score, spec_cl, prev_levels.get("composite_low", "normal"))
+        out["composite_low"] = _ev(lvl_cl, comp_score, comp_date, spec_cl["warning"],
+                                   "；".join(c_parts) if c_parts else "-")
 
         spec_j = ALERT_THRESHOLDS["composite_jump"]
         chg_5d = comp.get("chg_5d")
@@ -499,6 +577,23 @@ def format_alert_parts(key, ev):
         title = "【监控报警·%s】综合预警" % level_cn
         body = ("触发条件：%s\n"
                 "VIX 当前值：%s（日期 %s）" % (ev["change"], ev["value"], ev["date"]))
+    elif key == "vix_low":
+        title = "【过热预警·%s】%s" % (level_cn, spec["label"])
+        body = ("当前值：%s（阈值 <%s，低波自满区，期权保护偏便宜、警惕波动率均值回归与阶段见顶）\n"
+                "日期：%s\n变化：%s" % (ev["value"], ev["threshold"], ev["date"], ev["change"]))
+    elif key == "term_contango":
+        title = "【过热预警·%s】%s" % (level_cn, spec["label"])
+        body = ("VIX / VIX3M：%.3f（阈值 <%.2f，深度 Contango 升水，近端过度自满、警惕短线见顶）\n"
+                "%s\n日期：%s" % (ev["value"], ev["threshold"], ev["change"], ev["date"]))
+    elif key == "overheat":
+        title = "【过热预警·%s】%s" % (level_cn, spec["label"])
+        body = ("触发条件：%s\n"
+                "提示：极端低波 + 期限深度升水共振，市场高度自满，宜逢高控制仓位、考虑备兑 Sell Call 或廉价购入尾部保护（Buy Put / Collar）\n"
+                "日期：%s" % (ev["change"], ev["date"]))
+    elif key == "composite_low":
+        title = "【过热预警·%s】%s" % (level_cn, spec["label"])
+        body = ("当前情绪压力分：%s / 100（低波自满线 <%s，股债信用跨市场同步处于近一年极低分位）\n"
+                "详情：%s\n日期：%s" % (ev["value"], ev["threshold"], ev["change"], ev["date"]))
     elif key == "term":
         body = ("VIX / VIX3M：%.3f（阈值 %.2f，>1 即近端高于远端，期限结构倒挂）\n"
                 "%s\n日期：%s" % (ev["value"], ev["threshold"], ev["change"], ev["date"]))
@@ -543,6 +638,22 @@ def format_recovery_parts(key, ev):
     title = "【监控报警·解除】%s" % ("综合预警" if key == "cross" else spec["label"])
     if key == "cross":
         body = "综合预警条件已不再满足（VIX %s，日期 %s）" % (ev["value"], ev["date"])
+    elif key == "vix_low":
+        title = "【过热预警·解除】%s" % spec["label"]
+        body = ("VIX 回升至 %s，已脱离 %s 下方低波自满带\n日期：%s"
+                % (ev["value"], spec["warning"], ev["date"]))
+    elif key == "term_contango":
+        title = "【过热预警·解除】%s" % spec["label"]
+        body = ("VIX / VIX3M 回升至 %.3f，已脱离 %.2f 下方深度升水自满带\n%s\n日期：%s"
+                % (ev["value"], spec["warning"], ev["change"], ev["date"]))
+    elif key == "overheat":
+        title = "【过热预警·解除】%s" % spec["label"]
+        body = ("低波过热见顶共振条件已解除（%s，日期 %s）"
+                % (ev["change"], ev["date"]))
+    elif key == "composite_low":
+        title = "【过热预警·解除】%s" % spec["label"]
+        body = ("综合情绪压力分回升至 %s / 100（已脱离 %s 下方极度自满带）\n日期：%s"
+                % (ev["value"], spec["warning"], ev["date"]))
     elif key == "term":
         body = ("VIX / VIX3M 回到 %.3f，期限结构恢复升水\n%s\n日期：%s"
                 % (ev["value"], ev["change"], ev["date"]))
@@ -808,6 +919,9 @@ def process_alerts(payload, state_path, now_utc, group_errors=None,
         if spec.get("kind") == "opportunity":
             template = "indigo" if new_level == "critical" else "blue"
             bark_level = "warning"  # maps to Bark "active" (never loud DND siren)
+        elif spec.get("kind") == "overheat":
+            template = "carmine" if new_level == "critical" else "purple"
+            bark_level = "warning"  # maps to Bark "active" (non-panic overheating notice)
         else:
             template = {"warning": "orange", "critical": "red"}.get(new_level, "blue")
             bark_level = new_level
@@ -906,6 +1020,13 @@ def cross_market_attribution(payload):
     bond_hot = _STATUS_SEV[st_move["cls"]] >= 1
     credit_hot = _STATUS_SEV[st_hy["cls"]] >= 1
 
+    ts = payload.get("term_structure") or {}
+    term_ratio = (float(ts["vix"]) / float(ts["vix3m"])
+                  if ts.get("vix") and ts.get("vix3m") else None)
+    vix_low = float(ind["vix"]["value"]) < 13.0
+    deep_contango = (term_ratio is not None and term_ratio < 0.85
+                     and float(ind["vix"]["value"]) < 20.0)
+
     def _worst(*classes):
         return max(classes, key=lambda c: _STATUS_SEV[c])
 
@@ -937,18 +1058,26 @@ def cross_market_attribution(payload):
         regime = "信用率先走阔 · 股债平静"
         tone = st_hy["cls"]
         summary = "高收益信用利差走阔或异动，股债波动率仍处常态，需警惕信用面隐蔽压力"
+    elif vix_low and deep_contango:
+        regime = "低波自满 · 警惕过热见顶"
+        tone = "b-purple"
+        summary = "VIX 跌破 13 且期限结构深度升水，市场处于极端低波自满状态，尾部保护廉价但需防情绪反转与阶段见顶"
+    elif vix_low:
+        regime = "股市低波自满 · 债信平静"
+        tone = "b-purple"
+        summary = "VIX 处于 13 下方低波自满带，债市与信用利差平稳，市场乐观充分但保护偏薄"
     else:
         regime = "全市场整体平静"
         tone = "b-green"
         summary = "股、债、信用三端均处常态区间，跨市场暂无系统性风险信号"
 
     notes = []
-    ts = payload.get("term_structure") or {}
-    if ts.get("vix") and ts.get("vix3m"):
-        ratio = float(ts["vix"]) / float(ts["vix3m"])
-        if ratio >= 1.0:
-            ratio_disp = math.floor(ratio * 100.0 + 0.5) / 100.0
+    if term_ratio is not None:
+        ratio_disp = math.floor(term_ratio * 100.0 + 0.5) / 100.0
+        if term_ratio >= 1.0:
             notes.append("VIX 期限结构倒挂（VIX/VIX3M %.2f），近端恐慌集中" % ratio_disp)
+        elif deep_contango:
+            notes.append("VIX 期限结构深度升水（VIX/VIX3M %.2f < 0.85），近端过度乐观自满" % ratio_disp)
     vvix_val = (ind.get("vvix") or {}).get("value")
     if vvix_val is not None and float(vvix_val) >= 140:
         notes.append("VVIX 达 %.2f，波动率本身剧烈摆动" % float(vvix_val))
@@ -978,12 +1107,14 @@ def _signed(value, decimals=2):
 
 
 _CLS_TO_TEMPLATE = {
+    "b-purple": "purple",
     "b-green": "green",
     "b-amber": "yellow",
     "b-orange": "orange",
     "b-red": "red",
 }
 _CLS_TO_TAG_COLOR = {
+    "b-purple": "purple",
     "b-green": "green",
     "b-amber": "yellow",
     "b-orange": "orange",
@@ -992,6 +1123,7 @@ _CLS_TO_TAG_COLOR = {
     "b-grey": "neutral",
 }
 _CLS_TO_BG_STYLE = {
+    "b-purple": "purple-50",
     "b-green": "green-50",
     "b-amber": "yellow-50",
     "b-orange": "orange-50",
@@ -1098,6 +1230,8 @@ def _score_colors(score):
         return "orange", "orange"
     if score >= 50:
         return "yellow", "orange"
+    if score < 15:
+        return "purple", "purple"
     return "green", "green"
 
 
@@ -1432,11 +1566,15 @@ def build_status_feishu_card(payload, stale=False):
         ratio = (float(vix_mid) / float(ts["vix3m"])
                  if (vix_mid is not None and ts.get("vix3m")) else None)
         inverted = ratio is not None and ratio > 1.0
+        deep_contango = (ratio is not None and ratio < 0.85
+                         and vix_mid is not None and float(vix_mid) < 20.0)
         ts_header = "**VIX 期限结构**"
         if ratio is not None:
+            ts_tag_color = "red" if inverted else ("purple" if deep_contango else "green")
+            ts_tag_text = "倒挂" if inverted else ("深度升水(自满)" if deep_contango else "升水")
             ts_header += " <text_tag color=\"%s\">%s</text_tag> <font color=\"grey\">VIX/VIX3M %.2f</font>" % (
-                "red" if inverted else "green",
-                "倒挂" if inverted else "升水",
+                ts_tag_color,
+                ts_tag_text,
                 ratio,
             )
         if ts.get("date_mismatch"):
@@ -1467,7 +1605,7 @@ def build_status_feishu_card(payload, stale=False):
                 "data": [{"id": "vixTerm", "values": chart_points}],
                 "xField": "tenor",
                 "yField": "value",
-                "color": ["#d83931" if inverted else "#3370ff"],
+                "color": ["#d83931" if inverted else ("#7c3aed" if deep_contango else "#3370ff")],
                 "point": {"visible": True},
                 "label": {"visible": True},
                 "axes": [
@@ -1588,7 +1726,9 @@ def build_status_message(payload, stale=False):
         ts_line = "期限结构：1D %.2f / 9D %.2f / 3M %.2f / 6M %.2f" % tuple(ts_vals)
         if ts.get("vix") and ts.get("vix3m"):
             ratio = ts["vix"] / ts["vix3m"]
-            ts_line += "（VIX/VIX3M %.2f，%s）" % (ratio, "倒挂" if ratio > 1 else "升水")
+            ts_state = ("倒挂" if ratio > 1
+                        else ("深度升水(自满)" if (ratio < 0.85 and float(ts["vix"]) < 20.0) else "升水"))
+            ts_line += "（VIX/VIX3M %.2f，%s）" % (ratio, ts_state)
         if ts.get("date_mismatch"):
             ts_line += "（各期限日期不一致）"
         lines.append(ts_line)
