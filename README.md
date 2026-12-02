@@ -107,7 +107,7 @@ API 端点：`GET /health`、`GET /api/data`、`GET /api/history`、`GET /api/al
 - `data/`：静态兜底数据与新机初始化种子（`data.json` + `alert_state.json`）
 - `monitoring/`：核心 Python 领域包（`{config,calendar,series,providers,alerts,notify}.py`，涵盖数据源抓取、衍生指标、压力分、预警判定及飞书/Bark 推送）
 - `scripts/`：可执行入口脚本（`fetch_dashboard.py` CLI 门面与带并发锁的 `push_data.sh`）
-- `api/`：VPS 上的 HTTP API 服务与部署脚本（`api_server.py`、`monitoring-api.service`、`deploy.sh`、`deploy-mac.sh`）
+- `api/`：VPS 上的 Rust（`tokio` + `axum`）HTTP API 服务与部署脚本（`Cargo.toml`、`src/`、`tests/`、`monitoring-api.service`、`deploy.sh`、`deploy-mac.sh`）
 - `tests/`：单元测试与 Python / JS 一致性测试
 - `docs/`：项目文档中心
   - 规则与算法：[dashboard.md](docs/dashboard.md)（仪表盘定档、分位与告警说明）、[alerts.md](docs/alerts.md)（推送通道与密钥说明）、[composite-stress-score.md](docs/composite-stress-score.md)（综合情绪压力分算法）、[options-seller-windows.md](docs/options-seller-windows.md)（激进期权卖方窗口 Sell Put / Sell Call 提醒规则）

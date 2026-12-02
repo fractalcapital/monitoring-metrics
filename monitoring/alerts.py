@@ -1864,7 +1864,7 @@ def send_manual_push(mode, payload=None, stale=False,
                      channels=("feishu", "bark"), feishu_sender=None, bark_sender=None):
     """Send a manual push on the given channels. No dedup, no state writes.
 
-    Stdout format matches api/api_server.py's _PUSH_RE:
+    Stdout format matches api/src/runner.rs's parse_push_results:
         manual push <mode> (<channels>): feishu=<bool> bark=<bool>
     """
     now_bj = dt.datetime.now(

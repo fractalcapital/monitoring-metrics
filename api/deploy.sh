@@ -29,6 +29,7 @@ LOG_DIR="/var/log/monitoring-metrics"
 
 command -v git >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq git curl; }
 command -v python3 >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq python3; }
+command -v cc >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq build-essential; }
 if ! python3 -c "import curl_cffi" >/dev/null 2>&1; then
   echo "== Installing curl_cffi for Yahoo TLS impersonation =="
   python3 -m pip install --quiet --break-system-packages curl_cffi 2>/dev/null \
@@ -101,7 +102,17 @@ rm -f /tmp/monitoring-metrics-push.lock /tmp/monitoring-metrics-push-fail.count 
       "$REPO_DIR/.git/monitoring-metrics-push.lock" "$REPO_DIR/.git/monitoring-metrics-push-fail.count"
 chown -R "$SVC_USER:$SVC_USER" "$REPO_DIR" "$SVC_HOME" "$LOG_DIR"
 chmod 600 "$REPO_DIR/.env"
-chmod +x "$REPO_DIR/scripts/push_data.sh" "$REPO_DIR/scripts/fetch_dashboard.py" "$REPO_DIR/api/api_server.py"
+chmod +x "$REPO_DIR/scripts/push_data.sh" "$REPO_DIR/scripts/fetch_dashboard.py"
+
+echo "== Ensuring Rust toolchain for $SVC_USER and building monitoring-api =="
+if ! su -s /bin/bash "$SVC_USER" -c 'export PATH="$HOME/.cargo/bin:$PATH"; command -v cargo >/dev/null 2>&1'; then
+  echo "Installing rustup (minimal profile) for $SVC_USER..."
+  su -s /bin/bash "$SVC_USER" -c 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal'
+fi
+if ! su -s /bin/bash "$SVC_USER" -c "export PATH=\"\$HOME/.cargo/bin:\$PATH\"; cargo build --release --manifest-path '$REPO_DIR/api/Cargo.toml'"; then
+  echo "ERROR: cargo build --release failed." >&2
+  exit 1
+fi
 
 echo "== Installing systemd service ($SVC_USER) =="
 cp api/monitoring-api.service /etc/systemd/system/

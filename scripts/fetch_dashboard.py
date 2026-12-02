@@ -10,7 +10,7 @@ All domain logic lives in `monitoring/`:
   - `notify.py`    Feishu card + Bark push delivery
 
 This module stays as the stable CLI and public import facade so cron,
-`push_data.sh`, `api_server.py`, `freshness-watchdog.yml` and tests keep working.
+`push_data.sh`, `monitoring-api` (Rust), `freshness-watchdog.yml` and tests keep working.
 """
 import concurrent.futures
 import datetime as dt

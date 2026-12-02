@@ -32,8 +32,8 @@ Base URL: `https://api.infidea.app` (tunnel hostname → `127.0.0.1:8080`).
 - CORS allows only `https://mon.infidea.app` on write endpoints (`POST`); public
   read-only `GET /health`, `GET /api/data`, and `GET /api/alert-state` emit
   `Access-Control-Allow-Origin: *`.
-- Subprocess runs execute in their own session (`start_new_session=True`) so
-  timeouts terminate the entire process group cleanly.
+- Subprocess runs execute in their own POSIX session (`setsid`) so
+  timeouts terminate the entire process group cleanly (`SIGTERM` → 3s → `SIGKILL`).
 - Secrets (`FEISHU_WEBHOOK_URL`, `BARK_URL`, `FRED_API_KEY`, optional
   `HEALTHCHECK_URL`) and `MM_OUT_DIR=/var/lib/monitoring/data` live only in
   `/opt/monitoring-metrics/.env` (`chmod 600`, owned by `monitoring`). No
@@ -41,11 +41,13 @@ Base URL: `https://api.infidea.app` (tunnel hostname → `127.0.0.1:8080`).
 
 ## Files
 
-- `api_server.py` — stdlib-only HTTP service (serves live `data.json` / `alert_state.json` and manual refresh/push endpoints).
+- `Cargo.toml` / `src/` — Rust (`tokio` + `axum`) HTTP service (`monitoring-api` binary built to `api/target/release/monitoring-api`, serving live `data.json` / `history.json` / `alert_state.json` / `alert_history.json` and manual refresh/push endpoints).
+- `tests/api_tests.rs` — Rust unit & in-memory HTTP integration test suite (`cargo test --manifest-path api/Cargo.toml`).
 - `monitoring-api.service` — hardened systemd unit (`User=monitoring`,
   `NoNewPrivileges=yes`, `ProtectSystem=strict`, restricted `ReadWritePaths`).
 - `deploy.sh` — one-shot VPS deployment (creates `monitoring` user and
-  `/var/lib/monitoring/data`, installs systemd unit, logrotate for
+  `/var/lib/monitoring/data`, ensures Rust toolchain for `monitoring` and builds
+  the release binary, installs systemd unit, logrotate for
   `/var/log/monitoring-metrics/fetch.log`, and weekday cron for pre-market
   `09:00 ET` digest `0 13,14 * * 1-5`, early close fetch `30 21 * * 1-5`, and
   post-market digest `30 23 * * 1-5`, automatically skipping weekends & NYSE holidays).

@@ -65,5 +65,5 @@
 不要在本地用真 webhook / 真 Bark 地址发测试消息。可直接运行单元测试（自动启停本机回环 mock 服务验证 payload 与 UA）：
 
 ```bash
-python3 -m unittest tests/test_api_and_notify.py -v
+python3 -m unittest tests/test_notify.py -v
 ```

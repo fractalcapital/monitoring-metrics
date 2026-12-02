@@ -8,11 +8,13 @@
 
 ## 1. 代码发版与重启服务
 
-推送代码到 GitHub `main` 分支后，在 VPS 上拉取代码并重启 API 服务：
+推送代码到 GitHub `main` 分支后，在 VPS 上拉取代码；若 `api/` 下 Rust 代码有变动则重新编译 release 二进制并重启服务（首次升级到 Rust 版前，确保已执行过 `api/deploy.sh` 或为 `monitoring` 用户安装 `rustup` 并更新 `/etc/systemd/system/monitoring-api.service`）：
 
 ```bash
-# 拉取最新代码并重启 API 服务（以 root 执行）
-su - monitoring -c "git -C /opt/monitoring-metrics pull --ff-only" \
+# 拉取最新代码、按需重新编译 Rust API 并重启服务（以 root 执行）
+su - monitoring -c 'export PATH="$HOME/.cargo/bin:$PATH"; git -C /opt/monitoring-metrics pull --ff-only && cargo build --release --manifest-path /opt/monitoring-metrics/api/Cargo.toml' \
+  && cp /opt/monitoring-metrics/api/monitoring-api.service /etc/systemd/system/ \
+  && systemctl daemon-reload \
   && systemctl restart monitoring-api
 
 # 确认服务状态正常（active (running)）
@@ -22,7 +24,7 @@ systemctl status monitoring-api --no-pager
 su - monitoring -c "cd /opt/monitoring-metrics && /bin/bash ./scripts/push_data.sh"
 ```
 
-> **提示**：用 `su - monitoring -c "git -C /opt/monitoring-metrics pull --ff-only"` 拉代码可以保持仓库内文件属主始终为 `monitoring:monitoring`；如果直接以 `root` 执行了 `git pull`，可补一句 `chown -R monitoring:monitoring /opt/monitoring-metrics`。
+> **提示**：以 `monitoring` 用户拉代码和执行 `cargo build --release` 可以保持仓库与 `api/target/` 文件属主始终为 `monitoring:monitoring`；若仅修改了 Python 抓取脚本而未改动 `api/`，可省去 `cargo build` 直接 `systemctl restart monitoring-api`。如果直接以 `root` 执行了 `git pull`，可补一句 `chown -R monitoring:monitoring /opt/monitoring-metrics`。
 
 ---
 

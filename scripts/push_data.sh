@@ -2,7 +2,7 @@
 # Fetch latest market closes and atomically update data.json + alert_state.json
 # in MM_OUT_DIR (default: data/; production VPS: /var/lib/monitoring/data).
 # Used by cron (US trading weekdays: pre-market + post-close) and by the VPS API
-# service (manual refresh). Data is served directly by api_server.py
+# service (manual refresh). Data is served directly by monitoring-api (Rust)
 # (GET /api/data & GET /api/alert-state), so no git commit/push is performed.
 #
 # MANUAL_PUSH env (test/status/status-cached/premarket[-cached]/postmarket[-cached])
