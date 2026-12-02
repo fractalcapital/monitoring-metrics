@@ -154,4 +154,22 @@ su - monitoring -c "cd /opt/monitoring-metrics && MANUAL_PUSH=postmarket-cached 
 
 ---
 
+
+## Rust 工具链的安装目录
+
+因为 Rust 工具链不是装在 `root` 下的，而是按 deploy.sh 专门装在非 root 服务用户 **`monitoring`** 的家目录 **`/var/lib/monitoring/`** 里了（这样编译产物和缓存属主天然是 `monitoring:monitoring`，不会弄乱权限）。
+
+你可以在 VPS 上这样确认：
+
+```bash
+# 查看 monitoring 用户下的 cargo / rustup 目录
+ls -la /var/lib/monitoring/.cargo /var/lib/monitoring/.rustup
+
+# 以 monitoring 身份查看版本
+su - monitoring -c 'export PATH="$HOME/.cargo/bin:$PATH"; rustc --version && cargo --version'
+```
+
+另外顺带提一句 Rust 的特性：
+**运行时**其实完全不需要服务器上装 Rust 环境——`monitoring-api` 是已经编译好的原生二进制（`/opt/monitoring-metrics/api/target/release/monitoring-api`），直接由 Linux 内核加载运行；`/var/lib/monitoring/.cargo` 里的工具链只有在你以后修改 `api/` 代码、需要在 VPS 上重新执行 `cargo build --release` 时才会用到。
+
 *本文仅记录常用运维与排障命令，不含任何密钥、Token 或 Webhook 地址。*
