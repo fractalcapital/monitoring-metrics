@@ -35,6 +35,7 @@ from monitoring.alerts import (  # noqa: E402, F401
     build_status_feishu_card,
     build_status_message,
     cross_market_attribution,
+    daily_push_due,
     evaluate_alerts,
     evaluate_options_window,
     format_alert_parts,
@@ -67,6 +68,8 @@ from monitoring.config import (  # noqa: E402, F401
     ALERT_THRESHOLDS,
     COMPOSITE_WEIGHTS,
     CREDIT_TIER_SERIES,
+    DAILY_PUSH_POSTMARKET_OFFSET_MIN,
+    DAILY_PUSH_PREMARKET_WINDOW_ET,
     DASHBOARD_URL,
     DISPLAY_KEEP,
     FETCH_GROUPS,
@@ -148,6 +151,21 @@ def process_alerts(payload, state_path, now_utc, group_errors=None,
     )
 
 
+def process_daily_push(payload, state_path, now_utc, session, stale=False,
+                       channels=("feishu", "bark")):
+    """Send scheduled premarket / postmarket digest once per trading day per channel."""
+    return _alerts.process_daily_push(
+        payload,
+        state_path,
+        now_utc,
+        session,
+        stale=stale,
+        channels=channels,
+        feishu_sender=send_feishu_card,
+        bark_sender=send_bark,
+    )
+
+
 def send_manual_push(mode, payload=None, stale=False, channels=("feishu", "bark")):
     return _alerts.send_manual_push(
         mode,
@@ -167,23 +185,43 @@ def main():
     alert_history_path = out_dir / "alert_history.json"
 
     mode = os.environ.get("MANUAL_PUSH", "").strip().lower()
+    daily_push = os.environ.get("DAILY_PUSH", "").strip().lower()
     channels = tuple(
         c.strip().lower()
         for c in os.environ.get("MANUAL_CHANNELS", "feishu,bark").split(",")
         if c.strip().lower() in ("feishu", "bark")) or ("feishu", "bark")
-    if mode not in ("", "none", "test", "status", "status-cached"):
+    valid_manual = (
+        "", "none", "test", "status", "status-cached",
+        "premarket", "premarket-cached", "postmarket", "postmarket-cached",
+    )
+    if mode not in valid_manual:
         print("WARNING unknown MANUAL_PUSH=%r, ignoring" % (mode,), file=sys.stderr)
         mode = ""
+    if daily_push not in ("", "none", "premarket", "postmarket", "auto"):
+        print("WARNING unknown DAILY_PUSH=%r, ignoring" % (daily_push,), file=sys.stderr)
+        daily_push = ""
     if mode == "test":
         send_manual_push("test", channels=channels)
         return
-    if mode == "status-cached":
+    if mode in ("status-cached", "premarket-cached", "postmarket-cached"):
         if not out_path.exists():
-            print("ERROR status-cached: no data.json to push from", file=sys.stderr)
+            print("ERROR %s: no data.json to push from" % mode, file=sys.stderr)
             sys.exit(1)
         cached = json.loads(out_path.read_text(encoding="utf-8"))
-        send_manual_push("status", cached, channels=channels)
+        send_manual_push(mode.replace("-cached", ""), cached, channels=channels)
         return
+    # Fast-skip premarket cron ticks that fall outside the DST-aware ET window,
+    # on NYSE holidays, or after today's premarket digest has already been sent.
+    if daily_push == "premarket" and mode in ("", "none"):
+        due, _, skip_reason = daily_push_due(
+            "premarket",
+            dt.datetime.now(dt.timezone.utc),
+            state=load_alert_state(state_path),
+            channels=channels,
+        )
+        if not due:
+            print("Skipping premarket run: %s" % skip_reason)
+            return
 
     prev_payload = None
     if out_path.exists():
@@ -444,9 +482,14 @@ def main():
         print("  alert %s: %s (value %s, last sent %s)"
               % (key, entry["level"], entry["value"], entry["last_sent_at_utc"]))
     print("  alerts sent this run: %s" % (sent if sent else "none"))
-    if mode == "status":
-        any_stale = bool(stale_indicators or hy_stale)
-        send_manual_push("status", payload, stale=any_stale, channels=channels)
+    any_stale = bool(stale_indicators or hy_stale)
+    if mode in ("status", "premarket", "postmarket"):
+        send_manual_push(mode, payload, stale=any_stale, channels=channels)
+    elif daily_push in ("premarket", "postmarket", "auto"):
+        process_daily_push(
+            payload, state_path, now_utc, daily_push,
+            stale=any_stale, channels=channels,
+        )
 
 
 if __name__ == "__main__":

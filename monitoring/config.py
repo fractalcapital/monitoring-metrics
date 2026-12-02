@@ -187,6 +187,11 @@ CREDIT_TIER_SERIES = (
 FRESH_ALLOWED_LAG = {"hy_oas": 2}
 FRESH_ALERT_LAG = {"hy_oas": 3}
 FRESHNESS_ALERT_AFTER_ET_MIN = 18 * 60
+# Scheduled daily status digest windows in US Eastern time (DST-aware via America/New_York).
+# Premarket: 08:30–09:29 ET (cron runs 13:00 & 14:00 UTC Mon-Fri, hitting 09:00 ET year-round).
+# Postmarket: >= close + 30 min ET (cron runs 23:30 UTC Mon-Fri = 07:30 Beijing).
+DAILY_PUSH_PREMARKET_WINDOW_ET = (8 * 60 + 30, 9 * 60 + 30)
+DAILY_PUSH_POSTMARKET_OFFSET_MIN = 30
 NODE_LABELS = {"vix": "VIX", "vvix": "VVIX", "skew": "SKEW", "move": "MOVE",
                "spx": "标普 500", "hy_oas": "HY OAS"}
 

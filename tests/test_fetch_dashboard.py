@@ -640,6 +640,115 @@ class StatsAndAlertsTests(unittest.TestCase):
                 self.assertIn("overheat:resolved", s2)
                 self.assertTrue(any("【过热预警·解除】低波过热见顶预警" in x[0] for x in sent_feishu))
 
+    def test_daily_premarket_and_postmarket_push_schedule_and_dedup(self):
+        # 1. DST-aware premarket window (08:30-09:29 ET)
+        # Summer EDT (UTC-4): 2026-07-08 13:00 UTC = 09:00 EDT (due); 14:00 UTC = 10:00 EDT (skip)
+        self.assertEqual(
+            fd.daily_push_due("premarket", dt.datetime(2026, 7, 8, 13, 0, tzinfo=dt.timezone.utc))[:2],
+            (True, "premarket"),
+        )
+        self.assertEqual(
+            fd.daily_push_due("premarket", dt.datetime(2026, 7, 8, 14, 0, tzinfo=dt.timezone.utc))[:2],
+            (False, None),
+        )
+        # Winter EST (UTC-5): 2026-12-01 13:00 UTC = 08:00 EST (skip); 14:00 UTC = 09:00 EST (due)
+        self.assertEqual(
+            fd.daily_push_due("premarket", dt.datetime(2026, 12, 1, 13, 0, tzinfo=dt.timezone.utc))[:2],
+            (False, None),
+        )
+        self.assertEqual(
+            fd.daily_push_due("premarket", dt.datetime(2026, 12, 1, 14, 0, tzinfo=dt.timezone.utc))[:2],
+            (True, "premarket"),
+        )
+
+        # 2. Postmarket window + early close (Black Friday 2026-11-27 closes 13:00 EST = 18:00 UTC)
+        self.assertEqual(
+            fd.daily_push_due("postmarket", dt.datetime(2026, 12, 1, 20, 0, tzinfo=dt.timezone.utc))[:2],
+            (False, None),  # 15:00 EST still open
+        )
+        self.assertEqual(
+            fd.daily_push_due("postmarket", dt.datetime(2026, 12, 1, 23, 30, tzinfo=dt.timezone.utc))[:2],
+            (True, "postmarket"),  # 18:30 EST settled
+        )
+        self.assertEqual(
+            fd.daily_push_due("auto", dt.datetime(2026, 11, 27, 18, 45, tzinfo=dt.timezone.utc))[:2],
+            (True, "postmarket"),  # 13:45 EST on half-day
+        )
+
+        # 3. NYSE holidays & weekends are always skipped
+        self.assertEqual(
+            fd.daily_push_due("premarket", dt.datetime(2026, 11, 26, 14, 0, tzinfo=dt.timezone.utc))[:2],
+            (False, None),  # Thanksgiving
+        )
+        self.assertEqual(
+            fd.daily_push_due("postmarket", dt.datetime(2026, 11, 26, 23, 30, tzinfo=dt.timezone.utc))[:2],
+            (False, None),  # Thanksgiving
+        )
+        self.assertEqual(
+            fd.daily_push_due("premarket", dt.datetime(2026, 11, 28, 14, 0, tzinfo=dt.timezone.utc))[:2],
+            (False, None),  # Saturday
+        )
+
+        # 4. End-to-end delivery, per-channel retry, state preservation across process_alerts, next-day reset
+        payload = _make_payload(vix=18.0, vix3m=20.0, date="2026-12-01")
+        with tempfile.TemporaryDirectory() as td:
+            state_path = Path(td) / "alert_state.json"
+            sent_feishu = []
+            sent_bark = []
+            bark_ok = [False]  # fail Bark on very first call to test partial retry
+
+            def fake_feishu(title, body, template, card=None):
+                sent_feishu.append((title, template, card))
+                return True
+
+            def fake_bark(title, body, level):
+                sent_bark.append((title, level))
+                return bark_ok[0]
+
+            with mock.patch.dict(os.environ, {"FEISHU_WEBHOOK_URL": "http://fake", "BARK_URL": "http://fake"}), \
+                 mock.patch.object(fd, "send_feishu_card", side_effect=fake_feishu), \
+                 mock.patch.object(fd, "send_bark", side_effect=fake_bark):
+                t_pre = dt.datetime(2026, 12, 1, 14, 0, tzinfo=dt.timezone.utc)
+                s1 = fd.process_daily_push(payload, state_path, t_pre, "premarket")
+                self.assertEqual(s1, ["feishu"])
+                self.assertEqual(sent_feishu[-1][0], "【盘前播报】市场监控状态")
+                self.assertIn("美股盘前", sent_feishu[-1][2]["header"]["subtitle"]["content"])
+
+                # Retry after Bark recovers: sends ONLY Bark, never duplicates Feishu
+                bark_ok[0] = True
+                s2 = fd.process_daily_push(payload, state_path, t_pre + dt.timedelta(minutes=5), "premarket")
+                self.assertEqual(s2, ["bark"])
+                self.assertEqual(len(sent_feishu), 1)
+                self.assertEqual(sent_bark[-1], ("【盘前播报】市场监控状态", "warning"))
+
+                # Third call same day -> fully deduped
+                s3 = fd.process_daily_push(payload, state_path, t_pre + dt.timedelta(minutes=10), "premarket")
+                self.assertEqual(s3, [])
+
+                # process_alerts must preserve daily_push state
+                fd.process_alerts(payload, state_path, t_pre + dt.timedelta(minutes=15))
+                s4 = fd.process_daily_push(payload, state_path, t_pre + dt.timedelta(minutes=20), "premarket")
+                self.assertEqual(s4, [])
+
+                # Same day postmarket -> fires independently on both channels
+                t_post = dt.datetime(2026, 12, 1, 23, 30, tzinfo=dt.timezone.utc)
+                s5 = fd.process_daily_push(payload, state_path, t_post, "postmarket")
+                self.assertEqual(s5, ["feishu", "bark"])
+                self.assertEqual(sent_feishu[-1][0], "【盘后播报】市场监控状态")
+                self.assertIn("美股盘后", sent_feishu[-1][2]["header"]["subtitle"]["content"])
+                self.assertEqual(sent_bark[-1], ("【盘后播报】市场监控状态", "warning"))
+
+                # Duplicate postmarket same day -> skipped
+                self.assertEqual(
+                    fd.process_daily_push(payload, state_path, t_post + dt.timedelta(minutes=10), "postmarket"),
+                    [],
+                )
+
+                # Next trading day premarket -> sends again
+                t_next = dt.datetime(2026, 12, 2, 14, 0, tzinfo=dt.timezone.utc)
+                s6 = fd.process_daily_push(payload, state_path, t_next, "premarket")
+                self.assertEqual(s6, ["feishu", "bark"])
+
 
 if __name__ == "__main__":
     unittest.main()

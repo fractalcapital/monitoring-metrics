@@ -60,7 +60,8 @@ else
   fi
 fi
 
-# --- launchd job (Tue-Sat 05:30 + 07:30 Beijing = US Mon-Fri closes) ---
+# --- launchd jobs ---
+# 1. Early post-close fetch (Tue-Sat 05:30 Beijing = 21:30 UTC Mon-Fri, data refresh + threshold alerts)
 PLIST="$HOME/Library/LaunchAgents/com.infidea.monitoring-fetch.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$PLIST" <<EOF
@@ -80,15 +81,10 @@ cat > "$PLIST" <<EOF
   <key>StartCalendarInterval</key>
   <array>
     <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>5</integer><key>Minute</key><integer>30</integer></dict>
-    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
     <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>5</integer><key>Minute</key><integer>30</integer></dict>
-    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
     <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>5</integer><key>Minute</key><integer>30</integer></dict>
-    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
     <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>5</integer><key>Minute</key><integer>30</integer></dict>
-    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
     <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>5</integer><key>Minute</key><integer>30</integer></dict>
-    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
@@ -104,8 +100,59 @@ cat > "$PLIST" <<EOF
 EOF
 launchctl unload "$PLIST" >/dev/null 2>&1 || true
 launchctl load "$PLIST"
-echo "launchd job installed: com.infidea.monitoring-fetch (Tue-Sat 05:30 + 07:30 local)"
-launchctl list | grep monitoring-fetch || echo "WARNING: job not listed -- check with 'launchctl list | grep monitoring'." >&2
+
+# 2. Daily pre-market (Mon-Fri 21:00/22:00 Beijing = 09:00 ET DST-aware) + post-market (Tue-Sat 07:30 Beijing)
+DAILY_PLIST="$HOME/Library/LaunchAgents/com.infidea.monitoring-daily-push.plist"
+cat > "$DAILY_PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.infidea.monitoring-daily-push</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>$REPO_DIR/scripts/push_data.sh</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>$REPO_DIR</string>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>21</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>21</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>21</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>21</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>21</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>DAILY_PUSH</key>
+    <string>auto</string>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>$REPO_DIR/fetch.log</string>
+  <key>StandardErrorPath</key>
+  <string>$REPO_DIR/fetch.log</string>
+</dict>
+</plist>
+EOF
+launchctl unload "$DAILY_PLIST" >/dev/null 2>&1 || true
+launchctl load "$DAILY_PLIST"
+echo "launchd jobs installed: com.infidea.monitoring-fetch (05:30) + com.infidea.monitoring-daily-push (pre-market + 07:30 post-market)"
+launchctl list | grep monitoring- || echo "WARNING: job not listed -- check with 'launchctl list | grep monitoring'." >&2
 
 # --- wake schedule (optional) ---
 echo

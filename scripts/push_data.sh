@@ -1,12 +1,13 @@
 #!/bin/bash
 # Fetch latest market closes and atomically update data.json + alert_state.json
 # in MM_OUT_DIR (default: data/; production VPS: /var/lib/monitoring/data).
-# Used by cron (twice daily on US trading weekdays) and by the VPS API
+# Used by cron (US trading weekdays: pre-market + post-close) and by the VPS API
 # service (manual refresh). Data is served directly by api_server.py
 # (GET /api/data & GET /api/alert-state), so no git commit/push is performed.
 #
-# MANUAL_PUSH env (test/status/status-cached) is passed through to the fetch
-# script; "test" and "status-cached" do not touch data files.
+# MANUAL_PUSH env (test/status/status-cached/premarket[-cached]/postmarket[-cached])
+# and DAILY_PUSH env (premarket/postmarket/auto) are passed through to the fetch
+# script; "test" and "*-cached" do not touch data files.
 set -u
 cd "$(dirname "$0")/.."
 

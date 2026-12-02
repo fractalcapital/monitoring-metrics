@@ -7,9 +7,12 @@ from pathlib import Path
 
 from .notify import send_bark, send_feishu_card
 
+from .calendar import _close_minutes, _is_trading_day, _us_eastern_now
 from .config import (
     ALERT_HISTORY_MAX,
     ALERT_THRESHOLDS,
+    DAILY_PUSH_POSTMARKET_OFFSET_MIN,
+    DAILY_PUSH_PREMARKET_WINDOW_ET,
     DASHBOARD_URL,
     DEFAULT_FETCH_NOTE,
     FETCH_ALERT_TEXT,
@@ -977,6 +980,8 @@ def process_alerts(payload, state_path, now_utc, group_errors=None,
         "fetch_status": state.get("fetch_status", {}),
         "alerts": alerts,
     }
+    if isinstance(state.get("daily_push"), dict) and state["daily_push"]:
+        new_state["daily_push"] = state["daily_push"]
     _write_state(state_path, new_state)
     _append_alert_history(resolved_history_path, new_history_events, now_s)
     return new_state, sent
@@ -1275,8 +1280,19 @@ def _callout_box(bg_style, md_elements):
     }
 
 
-def build_status_feishu_card(payload, stale=False):
-    """Build a Feishu Card JSON 2.0 dict for the manual market status push.
+_STATUS_PUSH_TITLES = {
+    "manual": "【手动推送】市场监控状态",
+    "premarket": "【盘前播报】市场监控状态",
+    "postmarket": "【盘后播报】市场监控状态",
+}
+_STATUS_PUSH_SUBTITLE_PREFIX = {
+    "premarket": "美股盘前",
+    "postmarket": "美股盘后",
+}
+
+
+def build_status_feishu_card(payload, stale=False, session="manual"):
+    """Build a Feishu Card JSON 2.0 dict for the status push (manual / premarket / postmarket).
 
     Layout:
       1. Coloured header with verdict & stress-score tags + attribution subtitle
@@ -1300,6 +1316,8 @@ def build_status_feishu_card(payload, stale=False):
 
     # --- 1. Header ---
     subtitle_parts = []
+    if session in _STATUS_PUSH_SUBTITLE_PREFIX:
+        subtitle_parts.append(_STATUS_PUSH_SUBTITLE_PREFIX[session])
     if attr and attr.get("regime"):
         subtitle_parts.append("跨市场归因：%s" % attr["regime"])
     else:
@@ -1334,7 +1352,7 @@ def build_status_feishu_card(payload, stale=False):
         })
 
     header = {
-        "title": {"tag": "plain_text", "content": "【手动推送】市场监控状态"},
+        "title": {"tag": "plain_text", "content": _STATUS_PUSH_TITLES.get(session, _STATUS_PUSH_TITLES["manual"])},
         "subtitle": {"tag": "plain_text", "content": " · ".join(subtitle_parts)},
         "text_tag_list": text_tags[:3],
         "template": ctx["template"],
@@ -1665,8 +1683,8 @@ def build_status_feishu_card(payload, stale=False):
     }
 
 
-def build_status_message(payload, stale=False):
-    """(title, body, template) for a manual status push. No state is touched."""
+def build_status_message(payload, stale=False, session="manual"):
+    """(title, body, template) for a status push (manual / premarket / postmarket)."""
     ctx = _collect_status_context(payload, stale=stale)
     ind = ctx["ind"]
     hy = ctx["hy"]
@@ -1742,7 +1760,104 @@ def build_status_message(payload, stale=False):
     if payload.get("intraday"):
         lines.append("（当前为盘中读数，收盘前仍可能变化）")
     lines.append("查看仪表盘：%s" % DASHBOARD_URL)
-    return "【手动推送】市场监控状态", "\n".join(lines), ctx["template"]
+    title = _STATUS_PUSH_TITLES.get(session, _STATUS_PUSH_TITLES["manual"])
+    return title, "\n".join(lines), ctx["template"]
+
+
+def daily_push_due(session, now_utc, state=None, channels=("feishu", "bark")):
+    """Check whether a scheduled daily status digest (premarket/postmarket/auto) is due.
+
+    Returns (due: bool, resolved_session: str | None, reason: str).
+    DST-aware via US Eastern time and skips NYSE weekends/holidays. When `state` is
+    supplied, deduplicates per ET trading day per channel so each trading day sends
+    at most once pre-market and once post-market.
+    """
+    session = (session or "").strip().lower()
+    if session not in ("premarket", "postmarket", "auto"):
+        return False, None, "invalid session %r" % (session,)
+    et_now = _us_eastern_now(now_utc)
+    et_date = et_now.date()
+    et_iso = et_date.isoformat()
+    if not _is_trading_day(et_date):
+        return False, None, "non-trading day %s (ET)" % et_iso
+
+    et_mins = et_now.hour * 60 + et_now.minute
+    pre_lo, pre_hi = DAILY_PUSH_PREMARKET_WINDOW_ET
+    post_lo = _close_minutes(et_date) + DAILY_PUSH_POSTMARKET_OFFSET_MIN
+    in_pre = pre_lo <= et_mins < pre_hi
+    in_post = et_mins >= post_lo
+
+    if session == "premarket":
+        if not in_pre:
+            return False, None, "ET %02d:%02d outside premarket window" % (et_now.hour, et_now.minute)
+        target = "premarket"
+    elif session == "postmarket":
+        if not in_post:
+            return False, None, "ET %02d:%02d outside postmarket window" % (et_now.hour, et_now.minute)
+        target = "postmarket"
+    else:
+        if in_pre:
+            target = "premarket"
+        elif in_post:
+            target = "postmarket"
+        else:
+            return False, None, "ET %02d:%02d outside daily push windows" % (et_now.hour, et_now.minute)
+
+    if isinstance(state, dict):
+        dp_entry = (state.get("daily_push") or {}).get(target) or {}
+        ch_state = dp_entry.get("channels") or {}
+        pending = [ch for ch in channels
+                   if (ch_state.get(ch) or {}).get("last_sent_date") != et_iso]
+        if not pending:
+            return False, target, "already sent %s for %s" % (target, et_iso)
+    return True, target, "ok"
+
+
+def process_daily_push(payload, state_path, now_utc, session, stale=False,
+                       channels=("feishu", "bark"), feishu_sender=None, bark_sender=None):
+    """Send scheduled premarket / postmarket status digest once per trading day per channel."""
+    state = load_alert_state(state_path)
+    due, target, reason = daily_push_due(session, now_utc, state=state, channels=channels)
+    if not due:
+        print("  daily push (%s) skipped: %s" % (session, reason))
+        return []
+
+    et_iso = _us_eastern_now(now_utc).date().isoformat()
+    now_s = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    configured = _channels_configured()
+    dp_all = state.setdefault("daily_push", {})
+    dp_entry = dict(dp_all.get(target) or {})
+    ch_state = dict(dp_entry.get("channels") or {})
+
+    title, body, template = build_status_message(payload, stale=stale, session=target)
+    feishu_card = build_status_feishu_card(payload, stale=stale, session=target)
+
+    sent = []
+    for ch in channels:
+        if (ch_state.get(ch) or {}).get("last_sent_date") == et_iso:
+            continue
+        if not configured.get(ch):
+            print("  daily push %s (no %s configured, not sent)" % (target, ch))
+            continue
+        if ch == "feishu":
+            ok = (feishu_sender or send_feishu_card)(title, body, template, feishu_card)
+        else:
+            ok = (bark_sender or send_bark)(title, body, "warning")
+        if ok:
+            ch_state[ch] = {"last_sent_date": et_iso, "last_sent_at_utc": now_s}
+            sent.append(ch)
+
+    if sent:
+        dp_all[target] = {
+            "date": et_iso,
+            "last_sent_at_utc": now_s,
+            "channels": ch_state,
+        }
+        state["updated_at_utc"] = now_s
+        state["channels_configured"] = configured
+        _write_state(state_path, state)
+    print("  daily push %s (%s): sent=%s" % (target, et_iso, sent if sent else "none"))
+    return sent
 
 
 def send_manual_push(mode, payload=None, stale=False,
@@ -1761,9 +1876,10 @@ def send_manual_push(mode, payload=None, stale=False,
                 "时间：%s（北京时间）\n查看仪表盘：%s"
                 % (now_bj, DASHBOARD_URL))
         template = "blue"
-    elif mode == "status":
-        title, body, template = build_status_message(payload, stale=stale)
-        feishu_card = build_status_feishu_card(payload, stale=stale)
+    elif mode in ("status", "premarket", "postmarket"):
+        sess = "manual" if mode == "status" else mode
+        title, body, template = build_status_message(payload, stale=stale, session=sess)
+        feishu_card = build_status_feishu_card(payload, stale=stale, session=sess)
     else:
         return False
     results = {}

@@ -107,17 +107,26 @@ print("dates:", {k: v.get("date") for k, v in d["indicators"].items()}, "spx:", 
 journalctl -u monitoring-api -n 80 --no-pager
 journalctl -u monitoring-api -f
 
-# 查看定时拉取日志（美股工作日 UTC 21:30 / 23:30，北京时间次日 05:30 / 07:30）
+# 查看定时拉取日志（盘前 09:00 ET + 盘后 UTC 21:30 / 23:30，对应北京时间 21:00/22:00 与次日 05:30/07:30）
 tail -n 80 /var/log/monitoring-metrics/fetch.log
 
 # 查看 monitoring 用户的 cron 配置
 crontab -u monitoring -l
 
+# 更新 monitoring 用户的 cron（每日盘前播报 + 盘后拉取与播报）
+crontab -u monitoring - <<'EOF'
+0 13,14 * * 1-5 cd /opt/monitoring-metrics && DAILY_PUSH=premarket /bin/bash ./scripts/push_data.sh >> /var/log/monitoring-metrics/fetch.log 2>&1
+30 21 * * 1-5 cd /opt/monitoring-metrics && /bin/bash ./scripts/push_data.sh >> /var/log/monitoring-metrics/fetch.log 2>&1
+30 23 * * 1-5 cd /opt/monitoring-metrics && DAILY_PUSH=postmarket /bin/bash ./scripts/push_data.sh >> /var/log/monitoring-metrics/fetch.log 2>&1
+EOF
+
 # 测试飞书 + Bark 推送通道连通性（不修改任何数据文件）
 su - monitoring -c "cd /opt/monitoring-metrics && MANUAL_PUSH=test /bin/bash ./scripts/push_data.sh"
 
-# 手动用已缓存数据推送一次当前状态汇总
+# 手动用已缓存数据推送一次当前状态汇总（或测试盘前 / 盘后播报卡片样式）
 su - monitoring -c "cd /opt/monitoring-metrics && MANUAL_PUSH=status-cached /bin/bash ./scripts/push_data.sh"
+su - monitoring -c "cd /opt/monitoring-metrics && MANUAL_PUSH=premarket-cached /bin/bash ./scripts/push_data.sh"
+su - monitoring -c "cd /opt/monitoring-metrics && MANUAL_PUSH=postmarket-cached /bin/bash ./scripts/push_data.sh"
 ```
 
 ---

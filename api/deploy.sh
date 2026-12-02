@@ -127,13 +127,17 @@ $LOG_DIR/fetch.log /var/log/monitoring-fetch.log {
 }
 EOF
 
-echo "== Cron (US trading weekdays: 21:30 + 23:30 UTC Mon-Fri, as $SVC_USER) =="
+echo "== Cron (US trading weekdays: pre-market 09:00 ET + post-close 21:30/23:30 UTC Mon-Fri, as $SVC_USER) =="
 # Remove any legacy root cron entry so we don't double-run.
 if crontab -l 2>/dev/null | grep -q "monitoring-metrics.*push_data.sh"; then
   crontab -l 2>/dev/null | grep -v "monitoring-metrics.*push_data.sh" | crontab - || true
 fi
 crontab -u "$SVC_USER" -l 2>/dev/null | grep -v "monitoring-metrics.*push_data.sh" > /tmp/monitoring-cron.tmp || true
-echo "30 21,23 * * 1-5 cd $REPO_DIR && /bin/bash ./scripts/push_data.sh >> $LOG_DIR/fetch.log 2>&1" >> /tmp/monitoring-cron.tmp
+cat >> /tmp/monitoring-cron.tmp <<EOF
+0 13,14 * * 1-5 cd $REPO_DIR && DAILY_PUSH=premarket /bin/bash ./scripts/push_data.sh >> $LOG_DIR/fetch.log 2>&1
+30 21 * * 1-5 cd $REPO_DIR && /bin/bash ./scripts/push_data.sh >> $LOG_DIR/fetch.log 2>&1
+30 23 * * 1-5 cd $REPO_DIR && DAILY_PUSH=postmarket /bin/bash ./scripts/push_data.sh >> $LOG_DIR/fetch.log 2>&1
+EOF
 crontab -u "$SVC_USER" /tmp/monitoring-cron.tmp
 rm -f /tmp/monitoring-cron.tmp
 crontab -u "$SVC_USER" -l | grep push_data.sh
