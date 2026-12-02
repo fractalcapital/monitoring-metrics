@@ -102,6 +102,10 @@ print("dates:", {k: v.get("date") for k, v in d["indicators"].items()}, "spx:", 
 
 ## 5. 服务日志、定时任务与推送测试
 
+每日定时播报节奏（美股交易日，周末与 NYSE 节假日自动跳过）：
+- **每日盘前播报**：`09:00 ET`（冬令时北京时间 `22:00` / 夏令时 `21:00`）→ 飞书 Card 2.0 + Bark `【盘前播报】市场监控状态`
+- **每日盘后播报**：`23:30 UTC`（次日北京时间 `07:30`）→ 飞书 Card 2.0 + Bark `【盘后播报】市场监控状态`
+
 ```bash
 # 查看 API 服务实时/最近日志
 journalctl -u monitoring-api -n 80 --no-pager

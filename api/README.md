@@ -46,9 +46,11 @@ Base URL: `https://api.infidea.app` (tunnel hostname → `127.0.0.1:8080`).
   `NoNewPrivileges=yes`, `ProtectSystem=strict`, restricted `ReadWritePaths`).
 - `deploy.sh` — one-shot VPS deployment (creates `monitoring` user and
   `/var/lib/monitoring/data`, installs systemd unit, logrotate for
-  `/var/log/monitoring-metrics/fetch.log`, and weekday cron `30 21,23 * * 1-5`).
+  `/var/log/monitoring-metrics/fetch.log`, and weekday cron for pre-market
+  `09:00 ET` digest `0 13,14 * * 1-5`, early close fetch `30 21 * * 1-5`, and
+  post-market digest `30 23 * * 1-5`, automatically skipping weekends & NYSE holidays).
 - `deploy-mac.sh` — optional macOS local backup fetcher/alerter via `launchd`
-  (Tue–Sat 05:30 / 07:30 Beijing, no git push).
+  (pre-market `09:00 ET` + Tue–Sat `05:30 / 07:30` Beijing, no git push).
 - `../scripts/push_data.sh` — serialized fetch + atomic write to `MM_OUT_DIR`
   + optional `HEALTHCHECK_URL` ping (no git commit/push).
 
